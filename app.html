@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>VAAN Invoicer — App</title>
+<meta name="theme-color" content="#0a1628">
+<link rel="icon" href="invoicer.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700;800;900&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+body{font-family:'Inter',sans-serif;background:#050810;color:#f5f5f5;line-height:1.5;min-height:100vh;overscroll-behavior-y:none}
+:root{--navy-deep:#0a1628;--gold:#c9a349;--gold-bright:#e6c273;--gold-soft:#d9b96b;--gold-dark:#a8842f;--marble:#f5efe3;--text-dark:#1a1a1a;--text-muted:#6b6b6b;--green:#25b46e;--red:#e11d2a;--line:rgba(201,163,73,.25);--line-soft:rgba(255,255,255,.06)}
+button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}
+input,select{font-family:inherit;font-size:inherit}
+img{max-width:100%;display:block}
+
+/* HEADER */
+.topbar{position:sticky;top:0;z-index:100;background:linear-gradient(135deg,rgba(10,22,40,.97),rgba(5,8,16,.98));border-bottom:1px solid var(--line);backdrop-filter:blur(20px);padding:8px 14px}
+.tb-in{max-width:1000px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tb-brand{display:flex;align-items:center;gap:8px;font-family:'Cinzel',serif;font-weight:800;font-size:15px;letter-spacing:1px;color:var(--gold-bright)}
+.tb-brand img{width:32px;height:32px;object-fit:contain}
+.tb-right{display:flex;align-items:center;gap:6px}
+.credits-pill{background:rgba(201,163,73,.15);border:1px solid var(--line);color:var(--gold-bright);padding:6px 12px;border-radius:99px;font-size:12px;font-weight:800;font-family:'JetBrains Mono',monospace}
+.icon-btn{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);color:#f5f5f5}
+.icon-btn svg{width:18px;height:18px}
+
+/* MAIN */
+.app-main{max-width:1000px;margin:0 auto;padding:14px 14px 100px}
+.screen{display:none}
+.screen.active{display:block}
+.scr-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.scr-title{font-family:'Cinzel',serif;font-size:20px;font-weight:800;color:#fff;display:flex;align-items:center;gap:8px}
+.pro-tag{font-size:9px;background:linear-gradient(135deg,var(--gold-bright),var(--gold));color:#0a1628;padding:2px 7px;border-radius:6px;font-weight:800;text-transform:uppercase}
+.card{background:linear-gradient(165deg,rgba(14,30,53,.85),rgba(10,22,40,.92));border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.card-label{font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:2.5px;font-weight:700;color:var(--gold);text-transform:uppercase;margin-bottom:12px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fld{display:flex;flex-direction:column;gap:5px}
+.fld label{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2px;font-weight:700;color:var(--gold);text-transform:uppercase}
+.fld input,.fld select{background:rgba(5,8,16,.6);border:1px solid rgba(201,163,73,.25);border-radius:9px;padding:10px 12px;color:#f5f5f5;font-size:13px;outline:none;width:100%}
+.fld input:focus,.fld select:focus{border-color:var(--gold)}
+.doc-toggle{display:inline-flex;background:rgba(5,8,16,.6);border:1px solid var(--line);border-radius:9px;padding:3px}
+.dt-btn{padding:7px 16px;border-radius:7px;font-size:12px;font-weight:700;color:rgba(245,245,245,.6)}
+.dt-btn.active{background:linear-gradient(135deg,var(--gold-bright),var(--gold));color:#0a1628}
+
+/* VOICE */
+.voice-bar{display:flex;gap:8px;margin-bottom:14px}
+.voice-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:13px;border-radius:11px;background:linear-gradient(135deg,rgba(201,163,73,.18),rgba(201,163,73,.08));border:1px solid var(--line);color:var(--gold-bright);font-weight:800;font-size:13px}
+.voice-btn.rec{background:linear-gradient(135deg,#e11d2a,#8b1019);color:#fff}
+.voice-btn svg{width:18px;height:18px}
+
+/* LINE ITEMS */
+.line-row{display:grid;grid-template-columns:1fr 70px 100px 38px;gap:6px;margin-bottom:7px;align-items:center}
+.line-row input{background:rgba(5,8,16,.6);border:1px solid rgba(201,163,73,.25);border-radius:8px;padding:10px;color:#f5f5f5;font-size:13px;outline:none;width:100%}
+.line-del{width:38px;height:38px;border-radius:8px;background:rgba(225,29,42,.1);border:1px solid rgba(225,29,42,.35);color:#ff6b6b;font-size:15px;display:flex;align-items:center;justify-content:center}
+.btn-add-line{width:100%;padding:11px;border-radius:9px;background:rgba(201,163,73,.08);border:1px dashed rgba(201,163,73,.4);color:var(--gold-bright);font-weight:700;font-size:12px;margin-top:4px}
+.line-summary{border-top:1px solid var(--line-soft);margin-top:12px;padding-top:12px;font-size:13px}
+.line-summary>div{display:flex;justify-content:space-between;padding:4px 0;color:rgba(245,245,245,.75)}
+.line-summary b{color:var(--gold-bright);font-family:'JetBrains Mono',monospace}
+.line-total{border-top:1px solid var(--line);margin-top:6px;padding-top:8px!important;font-size:15px;font-weight:800;color:#fff}
+.line-total b{font-size:17px}
+
+/* STATUS */
+.status-toggle{display:flex;gap:8px;margin-bottom:12px}
+.st-btn{flex:1;padding:12px;border-radius:10px;background:rgba(5,8,16,.6);border:1px solid var(--line);color:rgba(245,245,245,.6);font-weight:700;font-size:13px}
+.st-btn.active[data-status="paid"]{background:linear-gradient(135deg,#25b46e,#1a8a52);color:#fff;border-color:transparent}
+.st-btn.active[data-status="pending"]{background:linear-gradient(135deg,#e11d2a,#8b1019);color:#fff;border-color:transparent}
+.switch{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;color:rgba(245,245,245,.75)}
+.switch input{display:none}
+.slider{width:40px;height:22px;background:rgba(255,255,255,.12);border-radius:99px;position:relative;transition:.25s}
+.slider::before{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.25s}
+.switch input:checked+.slider{background:var(--gold)}
+.switch input:checked+.slider::before{transform:translateX(18px)}
+
+/* RECEIPT */
+.receipt-card{width:100%;max-width:760px;margin:0 auto;background:var(--marble);border-radius:8px;box-shadow:0 20px 50px rgba(0,0,0,.5);color:var(--text-dark);overflow:hidden;font-size:13px}
+.rc-inner{padding:26px 24px 0;position:relative}
+.rc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid rgba(201,163,73,.3)}
+.rc-brand{display:flex;align-items:center;gap:10px}
+.rc-logo{width:48px;height:48px;border-radius:8px;overflow:hidden;background:rgba(10,22,40,.06);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.rc-logo img{width:100%;height:100%;object-fit:contain}
+.rc-name{font-family:'Cinzel',serif;font-weight:800;font-size:18px;color:var(--navy-deep);line-height:1.1}
+.rc-meta{font-size:10.5px;color:var(--text-muted);margin-top:3px;line-height:1.4}
+.rc-stamp{background:var(--navy-deep);color:var(--gold-bright);padding:6px 14px;border-radius:99px;font-family:'Cinzel',serif;font-size:10px;font-weight:700;letter-spacing:2px;flex-shrink:0}
+.rc-stamp.pending{background:linear-gradient(135deg,#e11d2a,#8b1019);color:#fff}
+.rc-title-row{text-align:center;margin-bottom:14px}
+.rc-title{font-family:'Cinzel',serif;font-size:26px;font-weight:800;letter-spacing:4px;color:var(--navy-deep)}
+.rc-date{font-size:11.5px;color:var(--text-muted);margin-top:3px}
+.rc-parties{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:14px}
+.rc-plabel{font-size:9px;font-weight:800;letter-spacing:1.8px;color:var(--gold-dark);text-transform:uppercase;margin-bottom:4px}
+.rc-pname{font-weight:800;color:var(--navy-deep);font-size:13.5px;margin-bottom:2px}
+.rc-pdetail{font-size:11px;color:var(--text-muted);line-height:1.4;white-space:pre-line}
+.rc-table{width:100%;border-collapse:collapse;margin-bottom:12px;font-size:11.5px}
+.rc-table thead th{background:var(--navy-deep);color:var(--gold-bright);padding:9px 10px;text-align:left;font-family:'Cinzel',serif;font-size:10px;letter-spacing:1.5px;text-transform:uppercase}
+.rc-table thead th:nth-child(2),.rc-table thead th:nth-child(3){text-align:right;width:70px}
+.rc-table tbody td{padding:9px 10px;border-bottom:1px solid rgba(201,163,73,.15);background:#fff;color:var(--text-dark)}
+.rc-table tbody td:nth-child(2),.rc-table tbody td:nth-child(3){text-align:right;font-weight:600}
+.rc-totals{text-align:right;padding:8px 0;border-top:1px solid rgba(201,163,73,.3);font-size:12px;color:var(--text-dark)}
+.rc-totals>div{padding:2px 0;display:flex;justify-content:space-between;max-width:320px;margin-left:auto}
+.rc-totals .grand{font-family:'Cinzel',serif;font-weight:800;color:var(--navy-deep);font-size:14px;margin-top:4px;padding-top:6px;border-top:1px solid rgba(201,163,73,.3)}
+.rc-links{text-align:center;padding:8px 0 4px;font-size:10px;color:var(--gold-dark)}
+.rc-links a{display:inline-block;margin:0 4px;color:var(--gold-dark);text-decoration:underline}
+.rc-watermark{background:var(--navy-deep);color:rgba(255,255,255,.6);text-align:center;padding:10px;font-size:10px;letter-spacing:1px;margin:0 -24px}
+.rc-watermark.hidden{display:none}
+
+/* ACTION GRID */
+.action-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.action-box{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 10px;border-radius:12px;background:rgba(5,8,16,.7);border:1px solid var(--line);color:#f5f5f5;font-weight:700;font-size:12px;transition:all .2s}
+.action-box:hover{border-color:var(--gold);color:var(--gold-bright)}
+.action-box svg{width:22px;height:22px;color:var(--gold-bright)}
+
+/* BOTTOM NAV */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:90;display:flex;background:linear-gradient(180deg,rgba(10,22,40,.98),rgba(5,8,16,.99));border-top:1px solid var(--line);backdrop-filter:blur(20px);padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+.bn-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 4px;color:rgba(245,245,245,.5);font-size:10.5px;font-weight:700}
+.bn-item svg{width:22px;height:22px}
+.bn-item.active{color:var(--gold-bright)}
+
+/* DASHBOARD LOCKED */
+.dash-locked{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.lock-blur{filter:blur(6px);opacity:.5;padding:16px;pointer-events:none}
+.lock-overlay{position:absolute;inset:0;background:linear-gradient(165deg,rgba(14,30,53,.95),rgba(5,8,16,.97));display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px}
+.lock-overlay h3{font-family:'Cinzel',serif;font-size:16px;color:#fff;margin:10px 0 8px}
+.lock-overlay p{font-size:12px;color:rgba(245,245,245,.6);max-width:300px;line-height:1.5;margin-bottom:14px}
+.btn-upgrade{padding:12px 22px;border-radius:11px;background:linear-gradient(135deg,var(--gold-bright),var(--gold));color:#0a1628;font-weight:800;font-size:13px}
+.dash-metric{text-align:center;padding:18px 12px;border-radius:14px;background:linear-gradient(135deg,rgba(201,163,73,.14),rgba(201,163,73,.06));border:1px solid var(--line);margin-bottom:12px}
+.dm-label{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:2px;font-weight:700;color:var(--gold);text-transform:uppercase;margin-bottom:6px}
+.dm-value{font-family:'Cinzel',serif;font-size:32px;font-weight:800;color:#fff;line-height:1}
+.dm-sub{font-size:11px;color:rgba(245,245,245,.5);margin-top:6px}
+.dash-split{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.ds-card{text-align:center;padding:14px 10px;border-radius:12px;border:1px solid var(--line);background:rgba(5,8,16,.6);color:rgba(245,245,245,.7);font-size:11.5px;font-weight:700}
+.ds-card b{display:block;font-family:'Cinzel',serif;font-size:19px;margin-top:5px}
+.ds-card.green b{color:var(--green)}
+.ds-card.red b{color:#ff6b6b}
+.ds-card.active{background:rgba(201,163,73,.1);border-color:var(--gold)}
+
+/* CHASE ITEM */
+.chase-item{display:flex;align-items:center;gap:10px;padding:11px;border-radius:10px;background:rgba(5,8,16,.5);border:1px solid var(--line-soft);margin-bottom:7px;flex-wrap:wrap}
+.chase-info{flex:1;min-width:140px}
+.chase-name{font-weight:800;color:#fff;font-size:13px}
+.chase-meta{font-size:11px;color:rgba(245,245,245,.5);margin-top:2px}
+.chase-amt{font-family:'JetBrains Mono',monospace;font-weight:800;color:var(--gold-bright);font-size:13px}
+.chase-actions{display:flex;gap:6px;flex-wrap:wrap}
+.chase-btn{padding:6px 10px;border-radius:7px;font-size:11px;font-weight:700;border:1px solid var(--line)}
+.chase-btn.paid{background:rgba(37,180,110,.15);border-color:rgba(37,180,110,.5);color:var(--green)}
+.chase-btn.nudge{background:rgba(37,180,110,.1);border-color:rgba(37,180,110,.4);color:#25b46e}
+
+/* SETTINGS */
+.logo-preview{width:80px;height:80px;border-radius:12px;background:rgba(5,8,16,.6);border:2px dashed rgba(201,163,73,.4);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.logo-preview img{width:100%;height:100%;object-fit:contain}
+.logo-btn{display:inline-block;padding:11px 18px;border-radius:10px;background:rgba(201,163,73,.1);border:1px dashed rgba(201,163,73,.4);color:var(--gold-bright);font-weight:700;font-size:13px;cursor:pointer;margin-left:12px}
+.display-mode-toggle{display:flex;gap:6px;margin-bottom:10px;padding:4px;background:rgba(5,8,16,.6);border:2px solid var(--gold);border-radius:10px}
+.dm-btn{flex:1;padding:10px;border-radius:8px;font-weight:800;font-size:12px;color:rgba(245,245,245,.6)}
+.dm-btn.active{background:linear-gradient(135deg,var(--gold-bright),var(--gold));color:#0a1628}
+.tax-preset{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;background:rgba(5,8,16,.5);border:1px solid var(--line-soft);margin-bottom:6px;font-size:12.5px}
+.tax-preset input[type=text]{flex:1;background:transparent;border:0;color:#fff;font-size:12.5px;outline:none;min-width:0}
+.tax-preset input[type=number]{width:70px;background:rgba(5,8,16,.6);border:1px solid rgba(201,163,73,.25);border-radius:6px;padding:5px 8px;color:var(--gold-bright);font-size:12px;text-align:right}
+.tax-preset .tax-del{width:26px;height:26px;border-radius:6px;background:rgba(225,29,42,.1);border:1px solid rgba(225,29,42,.35);color:#ff6b6b;font-size:12px}
+.plan-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line-soft);font-size:13px;color:rgba(245,245,245,.75)}
+.plan-row b{color:var(--gold-bright);font-family:'JetBrains Mono',monospace}
+.btn-save{width:100%;padding:13px;border-radius:11px;font-weight:800;font-size:14px;background:linear-gradient(135deg,var(--gold-bright),var(--gold));color:#0a1628;margin-top:12px}
+.btn-logout{width:100%;padding:12px;border-radius:10px;background:rgba(225,29,42,.1);border:1px solid rgba(225,29,42,.35);color:#ff6b6b;font-weight:700;font-size:13px;margin-top:8px}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:300;display:flex;align-items:center;justify-content:center;padding:18px;opacity:0;pointer-events:none;transition:opacity .25s}
+.modal-overlay.open{opacity:1;pointer-events:auto}
+.modal{width:100%;max-width:420px;background:linear-gradient(165deg,#0e1e35,#0a1628 60%,#050810);border:1px solid var(--line);border-radius:18px;padding:24px}
+.modal h3{font-family:'Cinzel',serif;font-size:18px;color:#fff;margin-bottom:14px;text-align:center}
+.modal-close{width:100%;font-size:12px;color:rgba(245,245,245,.5);padding:10px;text-align:center;margin-top:8px}
+
+/* EXPIRY BANNER */
+.expiry-banner{background:linear-gradient(135deg,rgba(201,163,73,.18),rgba(201,163,73,.08));border-bottom:1px solid var(--line);padding:9px 14px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--gold-bright);flex-wrap:wrap}
+.expiry-btn{background:linear-gradient(135deg,var(--gold-bright),var(--gold));color:#0a1628;padding:5px 12px;border-radius:7px;font-weight:800;font-size:11px}
+.expiry-dismiss{margin-left:auto;color:rgba(245,245,245,.5);font-size:16px;padding:4px 8px}
+
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:linear-gradient(135deg,var(--gold-bright),var(--gold));color:#0a1628;padding:13px 22px;border-radius:99px;font-size:13px;font-weight:700;z-index:9999;opacity:0;pointer-events:none;transition:all .35s;box-shadow:0 15px 40px rgba(201,163,73,.5);max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(min-width:720px){.action-grid{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:400px){.line-row{grid-template-columns:1fr 55px 80px 34px;gap:4px}.line-row input{padding:8px;font-size:12px}}
+</style>
+</head>
+<body>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol>
+  <symbol id="i-wa" viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 14.4c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.7.1-.2.3-.7.9-.9 1.1-.2.2-.3.2-.6.1-1.6-.8-2.6-1.4-3.6-3.2-.3-.5.3-.4.8-1.4.1-.2 0-.4 0-.5 0-.1-.7-1.6-.9-2.2-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4 0 1.4 1 2.8 1.2 3 .1.2 2 3 4.8 4.2 2.3 1 2.8.8 3.3.8.5-.1 1.7-.7 1.9-1.3.2-.7.2-1.2.2-1.3-.1-.1-.3-.2-.6-.3zM12 21.5c-1.7 0-3.3-.4-4.7-1.3l-.3-.2-3.5.9.9-3.4-.2-.4A9.5 9.5 0 0 1 2.5 12 9.5 9.5 0 0 1 12 2.5 9.5 9.5 0 0 1 21.5 12 9.5 9.5 0 0 1 12 21.5z"/></symbol>
+  <symbol id="i-photo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></symbol>
+  <symbol id="i-pdf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 2 2V2l-2 2-3-2-3 2-3-2-3 2-3-2z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="16" y2="13"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+</svg>
+
+<header class="topbar">
+  <div class="tb-in">
+    <div class="tb-brand">
+      <img src="invoicer.png" alt="VAAN" onerror="this.style.display='none'">
+      <span>VAAN Invoicer</span>
+    </div>
+    <div class="tb-right">
+      <span class="credits-pill" id="creditsPill">0</span>
+      <button class="icon-btn" id="logoutBtn" title="Logout"><svg><use href="#i-close"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<div id="expiryBanner" class="expiry-banner" style="display:none">
+  <span id="expiryText"></span>
+  <button class="expiry-btn" id="expiryRecharge">Recharge</button>
+  <button class="expiry-dismiss" id="expiryDismiss">✕</button>
+</div>
+
+<main class="app-main">
+  <!-- CREATE -->
+  <section class="screen active" id="screen-create">
+    <div class="scr-head">
+      <h2 class="scr-title">Create</h2>
+      <div class="doc-toggle" id="docToggle">
+        <button class="dt-btn active" data-doc="invoice">Invoice</button>
+        <button class="dt-btn" data-doc="quotation">Quotation</button>
+      </div>
+    </div>
+
+    <div class="voice-bar">
+      <button class="voice-btn" id="voiceBtn"><svg><use href="#i-mic"/></svg><span id="voiceLabel">Speak (in Pro plan)</span></button>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Customer (optional)</div>
+      <div class="grid-2">
+        <div class="fld"><label>Name</label><input type="text" id="cName" placeholder="Customer name"></div>
+        <div class="fld"><label>Mobile / WhatsApp</label><input type="tel" id="cPhone" placeholder="WhatsApp number"></div>
+        <div class="fld"><label>Date</label><input type="date" id="cDate"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Line Items</div>
+      <div id="lineItems"></div>
+      <button class="btn-add-line" id="addLineBtn">+ Add Item</button>
+      <div class="line-summary">
+        <div><span>Subtotal</span><b id="sumSubtotal">₹0</b></div>
+        <div class="line-total"><span>Total</span><b id="sumTotal">₹0</b></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Payment</div>
+      <div class="status-toggle" id="statusToggle">
+        <button class="st-btn active" data-status="paid">Paid</button>
+        <button class="st-btn" data-status="pending">To Be Paid</button>
+      </div>
+      <div class="fld" style="margin-top:12px">
+        <label>Transaction Type</label>
+        <select id="cTxnType">
+          <option value="cash">Cash</option>
+          <option value="upi" selected>UPI</option>
+          <option value="card">Card</option>
+          <option value="others">Others</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Live Preview</div>
+      <div id="receiptCard" class="receipt-card">
+        <div class="rc-inner">
+          <div class="rc-head">
+            <div class="rc-brand">
+              <div class="rc-logo" id="rcLogo"><svg style="width:26px;height:26px;color:#0a1628"><use href="#i-image"/></svg></div>
+              <div><div class="rc-name" id="rcBizName">Your Business</div><div class="rc-meta" id="rcBizMeta">—</div></div>
+            </div>
+            <div class="rc-stamp" id="rcStamp">PAID</div>
+          </div>
+          <div class="rc-title-row"><div class="rc-title" id="rcDocTitle">INVOICE</div><div class="rc-date" id="rcDate">—</div></div>
+          <div class="rc-parties">
+            <div><div class="rc-plabel">FROM</div><div class="rc-pname" id="rcFromName">—</div><div class="rc-pdetail" id="rcFromDetail">—</div></div>
+            <div><div class="rc-plabel">BILL TO</div><div class="rc-pname" id="rcToName">—</div><div class="rc-pdetail" id="rcToDetail">—</div></div>
+          </div>
+          <table class="rc-table"><thead><tr><th>Description</th><th>Qty</th><th>Amount</th></tr></thead><tbody id="rcItems"></tbody></table>
+          <div class="rc-totals" id="rcTotals"></div>
+          <div class="rc-links" id="rcLinks"></div>
+          <div class="rc-watermark" id="rcWatermark">Powered by VAAN Consultancy</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="action-grid">
+      <button class="action-box" id="actSavePhoto"><svg><use href="#i-photo"/></svg><span>Save Photo</span></button>
+      <button class="action-box" id="actPdf"><svg><use href="#i-pdf"/></svg><span>Download PDF</span></button>
+      <button class="action-box" id="actWhatsapp"><svg><use href="#i-wa"/></svg><span>Send on WhatsApp</span></button>
+      <button class="action-box" id="actPrint"><svg><use href="#i-print"/></svg><span>Print</span></button>
+    </div>
+  </section>
+
+  <!-- DASHBOARD -->
+  <section class="screen" id="screen-dashboard">
+    <div class="scr-head"><h2 class="scr-title">Dashboard <span class="pro-tag">Pro</span></h2></div>
+
+    <div id="dashLocked" class="dash-locked">
+      <div class="lock-blur">
+        <div class="dash-metric"><div class="dm-label">Monthly Sales</div><div class="dm-value">₹—</div></div>
+        <div class="dash-split"><div class="ds-card green"><div>Paid</div><b>₹—</b></div><div class="ds-card red"><div>To Be Paid</div><b>₹—</b></div></div>
+      </div>
+      <div class="lock-overlay">
+        <svg style="width:34px;height:34px;color:var(--gold)"><use href="#i-lock"/></svg>
+        <h3>Dashboard is a Pro feature</h3>
+        <p>Monthly Sales Calculator · Payment Reminder Tracking · Tax Overview</p>
+        <button class="btn-upgrade" id="dashUpgradeBtn">Upgrade to Pro — ₹499/mo</button>
+      </div>
+    </div>
+
+    <div id="dashUnlocked" style="display:none">
+      <div class="dash-metric">
+        <div class="dm-label">Monthly Sales (last 30 days)</div>
+        <div class="dm-value" id="dashMonthly">₹0</div>
+        <div class="dm-sub">Paid + To Be Paid</div>
+      </div>
+      <div class="dash-split">
+        <button class="ds-card green active" id="splitPaid"><div>Paid</div><b id="dashPaid">₹0</b></button>
+        <button class="ds-card red" id="splitPending"><div>To Be Paid</div><b id="dashPending">₹0</b></button>
+      </div>
+      <div class="card"><div class="card-label" id="chaseTitle">Paid Clients</div><div id="chaseList"></div></div>
+      <div class="card"><div class="card-label">Monthly Revenue</div><canvas id="revenueChart" height="180"></canvas></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="screen" id="screen-settings">
+    <div class="scr-head"><h2 class="scr-title">Settings</h2></div>
+
+    <div class="card">
+      <div class="card-label">Business Profile</div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <div class="logo-preview" id="setLogoPreview"><svg style="width:30px;height:30px;color:var(--gold)"><use href="#i-image"/></svg></div>
+        <label class="logo-btn" for="setLogoInput">Change Logo</label>
+        <input type="file" id="setLogoInput" accept="image/*" style="display:none">
+      </div>
+      <div class="grid-2">
+        <div class="fld"><label>Business Name</label><input type="text" id="sBizName"></div>
+        <div class="fld"><label>Mobile</label><input type="tel" id="sMobile"></div>
+        <div class="fld"><label>City</label><input type="text" id="sCity"></div>
+        <div class="fld"><label>State</label><input type="text" id="sState"></div>
+        <div class="fld"><label>Country</label><input type="text" id="sCountry"></div>
+        <div class="fld"><label>Signing Authority</label><input type="text" id="sSignAuth"></div>
+      </div>
+      <button class="btn-save" id="saveProfileBtn">Save Profile</button>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Taxes</div>
+      <label class="switch"><input type="checkbox" id="taxEnabled"><span class="slider"></span><span class="switch-label">Enable Taxes</span></label>
+      <div id="taxBody" style="display:none;margin-top:12px">
+        <div class="display-mode-toggle" id="displayModeToggle">
+          <button class="dm-btn active" data-mode="client">Client Side</button>
+          <button class="dm-btn" data-mode="owner">Owner Side</button>
+        </div>
+        <div id="taxPresets" style="margin-top:10px"></div>
+        <button class="btn-add-line" id="addCustomTaxBtn">+ Add Custom Tax</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Plan &amp; Credits</div>
+      <div class="plan-row"><span>Credits left</span><b id="setCredits">0</b></div>
+      <div class="plan-row"><span>Plan</span><b id="setPlan">Free</b></div>
+      <div class="plan-row"><span>Days left</span><b id="setDays">—</b></div>
+    </div>
+
+    <button class="btn-logout" id="logoutBtn2">Log out</button>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button class="bn-item active" data-screen="create"><svg><use href="#i-receipt"/></svg><span>Create</span></button>
+  <button class="bn-item" data-screen="dashboard"><svg><use href="#i-chart"/></svg><span>Dashboard</span></button>
+  <button class="bn-item" data-screen="settings"><svg><use href="#i-globe"/></svg><span>Settings</span></button>
+</nav>
+
+<div class="modal-overlay" id="checkoutModal">
+  <div class="modal">
+    <h3>Upgrade to Pro</h3>
+    <p style="text-align:center;font-size:13px;color:rgba(245,245,245,.6);margin-bottom:14px">₹499/month — unlimited invoices, dashboard, voice AI, no watermark.</p>
+    <button class="btn-save" id="payBtn">Pay with Cashfree</button>
+    <button class="modal-close" id="closeCheckout">Cancel</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const CONFIG={SUPABASE_URL:"https://mcflkefxdqqvtkwhjqsj.supabase.co",SUPABASE_PUBLISHABLE_KEY:"sb_publishable__I7SuIY6rj5I-yTzqYCblQ_XvNrIp_p"};
+const $=id=>document.getElementById(id);
+const fmt=n=>"₹"+(Math.round(Number(n)||0)).toLocaleString("en-IN");
+const esc=s=>(s||"").toString().replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+let SB=null,session=null,profile=null;
+let inv={docType:"invoice",status:"paid",txnType:"upi",items:[]};
+
+function sb(){if(!SB)SB=window.supabase.createClient(CONFIG.SUPABASE_URL,CONFIG.SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});return SB;}
+let toastTimer=null;
+function showToast(m){const el=$("toast");el.textContent=m;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2600);}
+
+async function init(){
+  const client=sb();
+  const {data}=await client.auth.getSession();
+  if(!data.session){window.location.href="index.html";return;}
+  session=data.session;
+  const {data:p,error}=await client.from("profiles").select("*").eq("id",session.user.id).single();
+  if(error||!p){showToast("Profile not found");return;}
+  profile=p;
+  $("creditsPill").textContent=profile.credits||0;
+  checkExpiry();
+  bootApp();
+}
+
+function checkExpiry(){
+  if(!profile?.is_pro||!profile.pro_expiry_date){$("expiryBanner").style.display="none";return;}
+  const days=Math.ceil((new Date(profile.pro_expiry_date)-Date.now())/86400000);
+  if(days<=3&&days>=0){
+    $("expiryBanner").style.display="flex";
+    $("expiryText").textContent=`Pro expires in ${days} day${days===1?"":"s"}. Recharge to keep unlimited.`;
+  } else $("expiryBanner").style.display="none";
+}
+$("expiryDismiss").addEventListener("click",()=>{$("expiryBanner").style.display="none";});
+$("expiryRecharge").addEventListener("click",()=>$("checkoutModal").classList.add("open"));
+
+function bootApp(){
+  $("cDate").value=new Date().toISOString().slice(0,10);
+  $("voiceLabel").textContent=profile.is_pro?"Speak":"Speak (in Pro plan)";
+  if(!inv.items.length)addLine("",1,0);
+  renderLines();updateTotals();renderReceipt();
+}
+
+function showScreen(name){
+  ["create","dashboard","settings"].forEach(s=>$("screen-"+s).classList.toggle("active",s===name));
+  document.querySelectorAll(".bn-item").forEach(b=>b.classList.toggle("active",b.dataset.screen===name));
+  if(name==="dashboard")loadDashboard();
+  if(name==="settings")loadSettings();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+document.querySelectorAll(".bn-item").forEach(b=>b.addEventListener("click",()=>showScreen(b.dataset.screen)));
+
+$("docToggle").addEventListener("click",e=>{
+  const b=e.target.closest(".dt-btn");if(!b)return;
+  document.querySelectorAll("#docToggle .dt-btn").forEach(x=>x.classList.toggle("active",x===b));
+  inv.docType=b.dataset.doc;
+  $("rcDocTitle").textContent=inv.docType==="invoice"?"INVOICE":"QUOTATION";
+  renderReceipt();
+});
+
+function addLine(desc="",qty=1,amt=0){
+  inv.items.push({id:Date.now()+Math.random(),description:desc,qty:qty,amount:amt});
+  renderLines();updateTotals();renderReceipt();
+}
+function removeLine(id){inv.items=inv.items.filter(i=>i.id!==id);renderLines();updateTotals();renderReceipt();}
+function updateLine(id,f,v){const it=inv.items.find(i=>i.id===id);if(!it)return;it[f]=(f==="qty"||f==="amount")?parseFloat(v)||0:v;updateTotals();renderReceipt();}
+function renderLines(){
+  const box=$("lineItems");
+  if(!inv.items.length){box.innerHTML=`<div style="font-size:12px;color:rgba(245,245,245,.5);text-align:center;padding:8px 0">No items yet</div>`;return;}
+  box.innerHTML=inv.items.map(it=>`
+    <div class="line-row">
+      <input type="text" placeholder="Description" value="${esc(it.description)}" oninput="__lu(${it.id},'description',this.value)">
+      <input type="number" placeholder="Qty" min="1" value="${it.qty}" oninput="__lu(${it.id},'qty',this.value)">
+      <input type="number" placeholder="Amount" min="0" value="${it.amount||''}" oninput="__lu(${it.id},'amount',this.value)">
+      <button class="line-del" onclick="__lr(${it.id})">✕</button>
+    </div>`).join("");
+}
+window.__lu=updateLine;window.__lr=removeLine;
+$("addLineBtn").addEventListener("click",()=>addLine());
+
+$("statusToggle").addEventListener("click",e=>{
+  const b=e.target.closest(".st-btn");if(!b)return;
+  document.querySelectorAll("#statusToggle .st-btn").forEach(x=>x.classList.toggle("active",x===b));
+  inv.status=b.dataset.status;renderReceipt();
+});
+$("cTxnType").addEventListener("change",e=>{inv.txnType=e.target.value;renderReceipt();});
+["cName","cPhone"].forEach(id=>$(id).addEventListener("input",renderReceipt));
+$("cDate").addEventListener("change",renderReceipt);
+
+function computeTotals(){
+  const sub=inv.items.reduce((s,i)=>s+(i.qty||0)*(i.amount||0),0);
+  return {sub,total:sub};
+}
+function updateTotals(){
+  const {sub,total}=computeTotals();
+  $("sumSubtotal").textContent=fmt(sub);
+  $("sumTotal").textContent=fmt(total);
+}
+
+function renderReceipt(){
+  if(!profile)return;
+  const biz=profile.business_name||"Your Business";
+  const meta=[profile.city,profile.state,profile.country].filter(Boolean).join(", ");
+  $("rcBizName").textContent=biz;
+  $("rcBizMeta").textContent=meta||"—";
+  $("rcFromName").textContent=biz;
+  $("rcFromDetail").textContent=[profile.phone,meta].filter(Boolean).join("\n")||"—";
+  $("rcToName").textContent=$("cName").value.trim()||"—";
+  $("rcToDetail").textContent=$("cPhone").value.trim()||"—";
+  $("rcDate").textContent="Date: "+($("cDate").value||"—");
+  const stamp=$("rcStamp");
+  if(inv.status==="paid"){stamp.textContent="PAID";stamp.classList.remove("pending");}
+  else{stamp.textContent="TO BE PAID";stamp.classList.add("pending");}
+  $("rcItems").innerHTML=inv.items.length?inv.items.map((it,i)=>`
+    <tr><td>${i+1}. ${esc(it.description)||"Item"}</td><td>${it.qty||0}</td><td>${fmt((it.qty||0)*(it.amount||0))}</td></tr>`).join("")
+    :`<tr><td colspan="3" style="text-align:center;color:#6b6b6b;font-style:italic;padding:14px;background:#fff">No items</td></tr>`;
+  const {sub,total}=computeTotals();
+  $("rcTotals").innerHTML=`<div><span>Subtotal</span><span>${fmt(sub)}</span></div><div class="grand"><span>Total</span><span>${fmt(total)}</span></div>`;
+  if(profile.logo_url)$("rcLogo").innerHTML=`<img src="${esc(profile.logo_url)}">`;
+  const wm=$("rcWatermark");
+  if(profile.is_pro)wm.classList.add("hidden");else wm.classList.remove("hidden");
+}
+
+async function ensureCredit(){
+  const {data,error}=await sb().rpc("deduct_invoice_credit");
+  if(error||!data?.ok){showToast(data?.error==="no_credits"?"No credits":"Credit check failed");return false;}
+  profile.credits=data.credits_left??profile.credits;
+  $("creditsPill").textContent=profile.credits;
+  return true;
+}
+async function renderCanvas(){return await html2canvas($("receiptCard"),{scale:2,backgroundColor:"#f5efe3",useCORS:true,logging:false});}
+
+$("actSavePhoto").addEventListener("click",async()=>{
+  if(!(await ensureCredit()))return;
+  const c=await renderCanvas();
+  const a=document.createElement("a");a.download=`invoice-${Date.now()}.png`;a.href=c.toDataURL("image/png");a.click();
+  showToast("Photo saved");
+});
+$("actPdf").addEventListener("click",async()=>{
+  if(!(await ensureCredit()))return;
+  const c=await renderCanvas();
+  const w=window.open("");w.document.write(`<img src="${c.toDataURL("image/png")}" style="width:100%">`);w.print();
+  showToast("PDF ready");
+});
+$("actWhatsapp").addEventListener("click",()=>{
+  const phone=$("cPhone").value.replace(/\D/g,"");
+  const {total}=computeTotals();
+  const msg=`Hi ${$("cName").value||"there"}, your ${inv.docType} of ${fmt(total)} from ${profile.business_name||"us"} is ready. ${inv.status==="pending"?"Please pay at your earliest.":"Thank you!"}`;
+  const url=phone?`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`:`https://wa.me/?text=${encodeURIComponent(msg)}`;
+  window.open(url,"_blank");
+});
+$("actPrint").addEventListener("click",()=>window.print());
+
+$("voiceBtn").addEventListener("click",async()=>{
+  if(!profile.is_pro){$("checkoutModal").classList.add("open");return;}
+  if(!("webkitSpeechRecognition" in window||"SpeechRecognition" in window)){showToast("Voice not supported");return;}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const rec=new SR();rec.lang="en-IN";
+  $("voiceBtn").classList.add("rec");$("voiceLabel").textContent="Listening…";
+  rec.onresult=async e=>{
+    const text=e.results[0][0].transcript;
+    $("voiceLabel").textContent="Parsing…";
+    const {data,error}=await sb().functions.invoke("groq-parse",{body:{transcript:text}});
+    $("voiceBtn").classList.remove("rec");$("voiceLabel").textContent="Speak";
+    if(error||!data?.ok){showToast("AI taking a nap. Type manually.");return;}
+    const d=data.data;
+    if(d.client_name)$("cName").value=d.client_name;
+    if(d.client_phone)$("cPhone").value=d.client_phone;
+    if(Array.isArray(d.items)&&d.items.length){inv.items=d.items.map(x=>({id:Date.now()+Math.random(),description:x.description,qty:x.qty||1,amount:x.amount||0}));renderLines();}
+    if(d.status){inv.status=d.status;document.querySelectorAll("#statusToggle .st-btn").forEach(b=>b.classList.toggle("active",b.dataset.status===d.status));}
+    updateTotals();renderReceipt();
+    showToast("Filled ✓");
+  };
+  rec.onerror=()=>{$("voiceBtn").classList.remove("rec");$("voiceLabel").textContent="Speak";showToast("Voice error");};
+  rec.start();
+});
+
+let chart=null,dashFilter="paid";
+async function loadDashboard(){
+  if(!profile?.is_pro){$("dashLocked").style.display="block";$("dashUnlocked").style.display="none";return;}
+  $("dashLocked").style.display="none";$("dashUnlocked").style.display="block";
+  const {data}=await sb().rpc("dashboard_summary");
+  if(data?.ok){
+    $("dashPaid").textContent=fmt(data.paid_total);
+    $("dashPending").textContent=fmt(data.pending_total);
+    $("dashMonthly").textContent=fmt(data.monthly_total);
+  }
+  const {data:invs}=await sb().from("invoices").select("*").eq("user_id",session.user.id).order("created_at",{ascending:false}).limit(100);
+  window.__invs=invs||[];
+  renderChase(invs||[]);renderChart(invs||[]);
+}
+function renderChase(invs){
+  const filt=invs.filter(i=>i.status===dashFilter);
+  $("chaseTitle").textContent=dashFilter==="paid"?"Paid Clients":"To Be Paid (Chase)";
+  $("chaseList").innerHTML=filt.length?filt.map(i=>`
+    <div class="chase-item">
+      <div class="chase-info"><div class="chase-name">${esc(i.client_name)||"—"}</div><div class="chase-meta">${new Date(i.created_at).toLocaleDateString()}</div></div>
+      <div class="chase-amt">${fmt(i.total)}</div>
+      <div class="chase-actions">
+        ${dashFilter==="pending"&&i.client_phone?`<button class="chase-btn nudge" onclick="__nudge('${i.id}')">Nudge</button>`:""}
+        ${dashFilter==="pending"?`<button class="chase-btn paid" onclick="__markPaid('${i.id}')">Mark Paid</button>`:""}
+      </div>
+    </div>`).join(""):`<div style="font-size:12px;color:rgba(245,245,245,.5);text-align:center;padding:12px">No clients</div>`;
+}
+window.__markPaid=async id=>{await sb().rpc("mark_invoice_paid",{p_invoice_id:id});showToast("Marked paid");loadDashboard();};
+window.__nudge=id=>{const v=(window.__invs||[]).find(i=>i.id===id);if(!v)return;const msg=`Hi ${v.client_name||"there"}, gentle reminder: ${fmt(v.total)} is due. Please pay when you can.`;window.open(`https://wa.me/${v.client_phone.replace(/\D/g,"")}?text=${encodeURIComponent(msg)}`,"_blank");};
+$("splitPaid").addEventListener("click",()=>{dashFilter="paid";$("splitPaid").classList.add("active");$("splitPending").classList.remove("active");loadDashboard();});
+$("splitPending").addEventListener("click",()=>{dashFilter="pending";$("splitPending").classList.add("active");$("splitPaid").classList.remove("active");loadDashboard();});
+function renderChart(invs){
+  const ctx=$("revenueChart");if(!ctx)return;
+  const byMonth={};
+  invs.filter(i=>i.status==="paid").forEach(i=>{const k=new Date(i.created_at).toISOString().slice(0,7);byMonth[k]=(byMonth[k]||0)+(i.total||0);});
+  const labels=Object.keys(byMonth).sort().slice(-6);
+  const values=labels.map(l=>byMonth[l]);
+  if(chart)chart.destroy();
+  chart=new Chart(ctx,{type:"bar",data:{labels,datasets:[{label:"Revenue",data:values,backgroundColor:"rgba(201,163,73,.7)",borderRadius:6}]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{color:"rgba(245,245,245,.5)"},grid:{display:false}},y:{ticks:{color:"rgba(245,245,245,.5)"},grid:{color:"rgba(255,255,255,.06)"}}}}});
+}
+
+function loadSettings(){
+  if(!profile)return;
+  $("sBizName").value=profile.business_name||"";
+  $("sMobile").value=profile.phone||"";
+  $("sCity").value=profile.city||"";
+  $("sState").value=profile.state||"";
+  $("sCountry").value=profile.country||"";
+  $("sSignAuth").value=profile.signing_authority||"";
+  if(profile.logo_url)$("setLogoPreview").innerHTML=`<img src="${profile.logo_url}">`;
+  const ts=profile.tax_settings||{};
+  $("taxEnabled").checked=!!ts.tax_enabled;
+  $("taxBody").style.display=ts.tax_enabled?"block":"none";
+  document.querySelectorAll("#displayModeToggle .dm-btn").forEach(b=>b.classList.toggle("active",b.dataset.mode===(ts.display_mode||"client")));
+  renderTaxPresets(ts.taxes||[]);
+  $("setCredits").textContent=profile.credits??0;
+  $("setPlan").textContent=profile.is_pro?"Pro":"Free";
+  const days=profile.pro_expiry_date?Math.max(0,Math.ceil((new Date(profile.pro_expiry_date)-Date.now())/86400000)):null;
+  $("setDays").textContent=days??"—";
+}
+$("saveProfileBtn").addEventListener("click",async()=>{
+  const upd={business_name:$("sBizName").value,phone:$("sMobile").value,city:$("sCity").value,state:$("sState").value,country:$("sCountry").value,signing_authority:$("sSignAuth").value};
+  const {error}=await sb().from("profiles").update(upd).eq("id",session.user.id);
+  if(error){showToast("Save failed");return;}
+  Object.assign(profile,upd);showToast("Saved ✓");renderReceipt();
+});
+$("setLogoInput").addEventListener("change",async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    const img=new Image();
+    img.onload=async()=>{
+      const c=document.createElement("canvas");const sc=Math.min(1,512/Math.max(img.width,img.height));
+      c.width=img.width*sc;c.height=img.height*sc;
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      const dataUrl=c.toDataURL("image/webp",0.85);
+      $("setLogoPreview").innerHTML=`<img src="${dataUrl}">`;
+      const blob=await(await fetch(dataUrl)).blob();
+      const path=`${session.user.id}/logo.png`;
+      const {error}=await sb().storage.from("logos").upload(path,blob,{upsert:true,contentType:"image/png"});
+      if(error){showToast("Upload failed");return;}
+      const {data:pub}=sb().storage.from("logos").getPublicUrl(path);
+      await sb().from("profiles").update({logo_url:pub.publicUrl}).eq("id",session.user.id);
+      profile.logo_url=pub.publicUrl;renderReceipt();showToast("Logo updated ✓");
+    };
+    img.src=reader.result;
+  };
+  reader.readAsDataURL(f);
+});
+$("taxEnabled").addEventListener("change",async e=>{
+  const ts=profile.tax_settings||{};ts.tax_enabled=e.target.checked;
+  $("taxBody").style.display=e.target.checked?"block":"none";
+  await saveTax(ts);
+});
+document.querySelectorAll("#displayModeToggle .dm-btn").forEach(b=>b.addEventListener("click",async()=>{
+  document.querySelectorAll("#displayModeToggle .dm-btn").forEach(x=>x.classList.toggle("active",x===b));
+  const ts=profile.tax_settings||{};ts.display_mode=b.dataset.mode;await saveTax(ts);
+}));
+async function saveTax(ts){profile.tax_settings=ts;await sb().from("profiles").update({tax_settings:ts}).eq("id",session.user.id);}
+function renderTaxPresets(taxes){
+  $("taxPresets").innerHTML=taxes.map((t,i)=>`
+    <div class="tax-preset">
+      <input type="checkbox" ${t.enabled?"checked":""} onchange="__tt(${i},this.checked)">
+      <input type="text" value="${esc(t.name)}" oninput="__tn(${i},this.value)">
+      <input type="number" value="${t.rate}" step="0.01" oninput="__tr(${i},this.value)">%
+      <button class="tax-del" onclick="__td(${i})">✕</button>
+    </div>`).join("");
+}
+window.__tt=async(i,v)=>{const ts=profile.tax_settings||{};ts.taxes[i].enabled=v;await saveTax(ts);};
+window.__tn=async(i,v)=>{const ts=profile.tax_settings||{};ts.taxes[i].name=v;await saveTax(ts);};
+window.__tr=async(i,v)=>{const ts=profile.tax_settings||{};ts.taxes[i].rate=parseFloat(v)||0;await saveTax(ts);};
+window.__td=async i=>{const ts=profile.tax_settings||{};ts.taxes.splice(i,1);await saveTax(ts);renderTaxPresets(ts.taxes);};
+$("addCustomTaxBtn").addEventListener("click",async()=>{
+  const ts=profile.tax_settings||{};ts.taxes=ts.taxes||[];
+  ts.taxes.push({name:"Custom",rate:0,enabled:true,preset:false});
+  await saveTax(ts);renderTaxPresets(ts.taxes);
+});
+
+$("logoutBtn").addEventListener("click",async()=>{await sb().auth.signOut();window.location.href="index.html";});
+$("logoutBtn2").addEventListener("click",async()=>{await sb().auth.signOut();window.location.href="index.html";});
+$("dashUpgradeBtn").addEventListener("click",()=>$("checkoutModal").classList.add("open"));
+$("closeCheckout").addEventListener("click",()=>$("checkoutModal").classList.remove("open"));
+$("checkoutModal").addEventListener("click",e=>{if(e.target.id==="checkoutModal")$("checkoutModal").classList.remove("open");});
+$("payBtn").addEventListener("click",async()=>{
+  const {data,error}=await sb().functions.invoke("cashfree-order",{body:{purpose:"pro_monthly",amount:499,credits:0}});
+  if(error||!data?.ok){showToast("Payment init failed");return;}
+  if(window.Cashfree){window.Cashfree.checkout({paymentSessionId:data.payment_session_id,redirectTarget:"_self"});}
+  else showToast("Cashfree SDK not loaded");
+});
+
+init();
+</script>
+</body>
+</html>
