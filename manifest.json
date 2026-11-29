@@ -1,0 +1,16 @@
+{
+  "name": "VAAN Invoice",
+  "short_name": "VAAN Invoice",
+  "description": "Create invoices in seconds — worldwide, multiple languages.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#050810",
+  "theme_color": "#0a1628",
+  "icons": [
+    { "src": "invoicer.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "invoicer.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "invoicer.png", "sizes": "any", "type": "image/png", "purpose": "maskable" }
+  ]
+}
