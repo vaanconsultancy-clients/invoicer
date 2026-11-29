@@ -1,0 +1,1506 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>VAAN Invoice — Invoices in Seconds</title>
+<meta name="description" content="VAAN Invoice — create invoices in seconds. Worldwide, multiple languages, AI voice entry (Pro).">
+<meta name="theme-color" content="#0a1628">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="invoicer.png">
+<link rel="apple-touch-icon" href="invoicer.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700;800;900&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+/* ================= RESET & BASE ================= */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;touch-action:manipulation}
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+body{
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,Arial,sans-serif;
+  background:#050810;color:#f5f5f5;line-height:1.5;min-height:100vh;
+  overscroll-behavior-y:none;
+}
+:root{
+  --navy-deep:#0a1628;--navy-mid:#142b47;--navy-light:#0e1e35;--black:#050810;
+  --gold:#c9a349;--gold-bright:#e6c273;--gold-soft:#d9b96b;--gold-dark:#a8842f;
+  --marble:#f5efe3;--cream:#fdf8f0;--text-dark:#1a1a1a;--text-muted:#6b6b6b;
+  --green:#25b46e;--red:#e11d2a;
+  --line:rgba(201,163,73,.25);--line-soft:rgba(255,255,255,.06);
+}
+a{text-decoration:none;color:inherit}
+button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}
+input,select,textarea{font-family:inherit;font-size:inherit}
+img{max-width:100%;display:block}
+
+/* ================= PRINTER BG ANIMATION ================= */
+.printer-bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+  background:radial-gradient(circle at 50% -20%,#0A1128 0%,#060b1a 60%,#04070f 100%);}
+.printer-bg::before{content:"";position:absolute;top:-10%;left:50%;width:min(360px,60vw);height:200%;
+  transform:translateX(-50%);
+  background:repeating-linear-gradient(to bottom,rgba(212,175,55,.09) 0px,rgba(212,175,55,.09) 2px,transparent 2px,transparent 18px);
+  mask-image:linear-gradient(to bottom,transparent 0%,#000 15%,#000 85%,transparent 100%);
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 15%,#000 85%,transparent 100%);
+  animation:paperFeed 6s linear infinite;opacity:.55;}
+.printer-bg::after{content:"";position:absolute;left:50%;width:min(420px,70vw);height:120px;
+  transform:translateX(-50%);
+  background:linear-gradient(to bottom,transparent,rgba(212,175,55,.18),rgba(212,175,55,.05),transparent);
+  filter:blur(12px);animation:printHead 6s linear infinite;}
+@keyframes paperFeed{0%{background-position-y:0}100%{background-position-y:180px}}
+@keyframes printHead{0%{top:-15%;opacity:0}10%{opacity:1}90%{opacity:1}100%{top:100%;opacity:0}}
+@media(prefers-reduced-motion:reduce){.printer-bg::before,.printer-bg::after{animation:none}}
+
+/* ================= LAYOUT ================= */
+.app-shell{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column}
+
+/* ================= HEADER ================= */
+.topbar{position:sticky;top:0;z-index:100;
+  background:linear-gradient(135deg,rgba(10,22,40,.96),rgba(5,8,16,.98));
+  border-bottom:1px solid var(--line);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);}
+.tb-in{max-width:1240px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.tb-brand{display:flex;align-items:center;gap:10px;font-family:'Cinzel',serif;font-weight:700;font-size:17px;letter-spacing:2px;color:var(--gold-bright);text-transform:uppercase;}
+.tb-brand img{width:34px;height:34px;object-fit:contain}
+.tb-right{display:flex;align-items:center;gap:6px}
+.lang-select{background:rgba(5,8,16,.6);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--gold-bright);font-size:12px;font-weight:600;cursor:pointer;outline:none}
+.icon-btn{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);color:#f5f5f5;transition:all .2s}
+.icon-btn:hover{border-color:var(--gold);color:var(--gold-bright)}
+.icon-btn svg{width:20px;height:20px}
+.btn-header{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:10px;font-weight:700;font-size:12px;min-height:40px;transition:all .2s;white-space:nowrap}
+.btn-gold{background:linear-gradient(135deg,var(--gold-bright),var(--gold));color:#0a1628;box-shadow:0 6px 18px rgba(201,163,73,.3)}
+.btn-gold:hover{transform:translateY(-1px)}
+.btn-outline{background:transparent;border:1px solid var(--line);color:var(--gold-bright)}
+.btn-outline:hover{border-color:var(--gold);background:rgba(201,163,73,.08)}
+
+/* ================= HAMBURGER DRAWER ================= */
+.drawer-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;opacity:0;pointer-events:none;transition:opacity .3s}
+.drawer-overlay.open{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;width:min(320px,85vw);height:100%;z-index:201;
+  background:linear-gradient(165deg,#0e1e35,#0a1628 50%,#050810);
+  border-left:1px solid var(--line);transform:translateX(100%);transition:transform .3s;padding:20px;overflow-y:auto}
+.drawer.open{transform:translateX(0)}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--line-soft)}
+.drawer-title{font-family:'Cinzel',serif;font-size:16px;color:var(--gold-bright);letter-spacing:2px}
+.drawer-item{display:flex;align-items:center;gap:12px;padding:14px 12px;border-radius:10px;color:#f5f5f5;font-weight:600;font-size:14px;transition:all .2s;cursor:pointer;width:100%;text-align:left}
+.drawer-item:hover{background:rgba(201,163,73,.08);color:var(--gold-bright)}
+.drawer-item svg{width:18px;height:18px;color:var(--gold)}
+
+/* ================= HERO ================= */
+.hero{text-align:center;padding:34px 16px 24px;max-width:760px;margin:0 auto;position:relative;z-index:1}
+.hero-eyebrow{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:2.5px;font-weight:700;color:var(--gold);text-transform:uppercase;margin-bottom:14px;line-height:1.6}
+.hero h1{font-family:'Cinzel',serif;font-size:clamp(30px,7vw,54px);font-weight:800;line-height:1.05;color:#fff;margin-bottom:14px;letter-spacing:.5px}
+.hero h1 span{color:var(--gold-bright)}
+.hero-sub{font-size:clamp(14px,3.4vw,17px);color:rgba(245,245,245,.72);max-width:520px;margin:0 auto 22px;line-height:1.6}
+.hero-ctas{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:16px}
+.cta-primary{padding:15px 28px;border-radius:12px;font-weight:800;font-size:15px;background:linear-gradient(135deg,var(--gold-bright),var(--gold));color:#0a1628;box-shadow:0 10px 28px rgba(201,163,73,.4);transition:all .25s}
+.cta-primary:hover{transform:translateY(-2px);box-shadow:0 16px 40px rgba(201,163,73,.55)}
+.cta-secondary{padding:15px 24px;border-radius:12px;font-weight:700;font-size:14px;background:transparent;border:1px solid var(--line);color:var(--gold-bright);transition:all .2s}
+.cta-secondary:hover{border-color:var(--gold);background:rgba(201,163,73,.08)}
+.hero-deeplink{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--gold-soft);font-weight:600;margin-bottom:16px}
+.hero-deeplink:hover{color:var(--gold-bright)}
+.trust-strip{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;font-size:12px;color:rgba(245,245,245,.6)}
+.trust-strip span{display:inline-flex;align-items:center;gap:5px}
+.trust-strip svg{width:13px;height:13px;color:var(--green)}
+
+/* ================= BUILD BOX (FLASH) ================= */
+.build-wrap{max-width:1100px;margin:0 auto;padding:10px 16px 30px;position:relative;z-index:1}
+.build-box{position:relative;border-radius:22px;padding:2px;
+  background:linear-gradient(135deg,var(--gold),var(--gold-dark),var(--gold-bright),var(--gold));
+  background-size:300% 300%;animation:goldFlow 3s ease infinite;
+  box-shadow:0 0 0 rgba(201,163,73,0),0 20px 60px rgba(0,0,0,.5);transition:box-shadow .5s}
+.build-box.flash{animation:goldFlow 3s ease infinite,flashPulse 2.6s ease-in-out infinite}
+@keyframes goldFlow{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes flashPulse{0%,100%{box-shadow:0 0 0 rgba(201,163,73,0),0 20px 60px rgba(0,0,0,.5)}50%{box-shadow:0 0 34px rgba(230,194,115,.45),0 20px 60px rgba(0,0,0,.5)}}
+@media(prefers-reduced-motion:reduce){.build-box{animation:none}.build-box.flash{animation:none;box-shadow:0 0 24px rgba(230,194,115,.3),0 20px 60px rgba(0,0,0,.5)}}
+.build-inner{background:linear-gradient(165deg,#0e1e35 0%,#0a1628 50%,#050810 100%);border-radius:20px;padding:22px 18px;display:grid;grid-template-columns:1fr;gap:18px}
+.build-header{font-family:'Cinzel',serif;font-size:clamp(20px,5vw,28px);font-weight:800;color:#fff;letter-spacing:.5px;margin-bottom:4px}
+.build-header span{color:var(--gold-bright)}
+.build-sub{font-size:12.5px;color:rgba(245,245,245,.55);margin-bottom:14px}
+.build-form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.b-field{display:flex;flex-direction:column;gap:5px}
+.b-field.full{grid-column:1/-1}
+.b-field label{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2px;font-weight:700;color:var(--gold);text-transform:uppercase}
+.b-field input,.b-field select{background:rgba(5,8,16,.6);border:1px solid rgba(201,163,73,.25);border-radius:10px;padding:11px 12px;color:#f5f5f5;font-size:13.5px;outline:none;transition:all .2s;width:100%}
+.b-field input:focus,.b-field select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,163,73,.1)}
+.b-field input::placeholder{color:rgba(245,245,245,.3)}
+.mobile-row{display:flex;gap:6px}
+.mobile-row select{max-width:96px;flex-shrink:0}
+.logo-upload{display:flex;align-items:center;gap:10px}
+.logo-preview{width:48px;height:48px;border-radius:10px;background:rgba(5,8,16,.6);border:1px dashed rgba(201,163,73,.4);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0}
+.logo-preview img{width:100%;height:100%;object-fit:contain}
+.logo-preview svg{width:20px;height:20px;color:var(--gold)}
+.logo-btn{flex:1;padding:11px;border-radius:10px;background:rgba(201,163,73,.08);border:1px dashed rgba(201,163,73,.4);color:var(--gold-bright);font-weight:700;font-size:12px;text-align:center;cursor:pointer;transition:all .2s}
+.logo-btn:hover{background:rgba(201,163,73,.15);border-style:solid}
+.build-actions{grid-column:1/-1;display:flex;gap:8px;margin-top:4px;flex-wrap:wrap}
+.btn-save{flex:1;min-width:140px;padding:13px;border-radius:11px;font-weight:800;font-size:14px;background:linear-gradient(135deg,var(--gold-bright),var(--gold));color:#0a1628;box-shadow:0 8px 24px rgba(201,163,73,.35);transition:all .2s}
+.btn-save:hover{transform:translateY(-1px)}
+.build-preview-label{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2.5px;font-weight:700;color:var(--gold);text-transform:uppercase;margin-bottom:8px}
+.build-preview{margin-top:6px}
+.mini-receipt{background:var(--marble);border-radius:8px;padding:16px 14px;color:var(--text-dark);font-size:11px;box-shadow:0 10px 30px rgba(0,0,0,.4);min-height:140px;display:flex;flex-direction:column;gap:4px}
+.mini-receipt .mr-top{display:flex;gap:8px;align-items:center;border-bottom:1px solid rgba(201,163,73,.3);padding-bottom:8px;margin-bottom:6px}
+.mini-receipt .mr-logo{width:34px;height:34px;border-radius:6px;overflow:hidden;flex-shrink:0;background:rgba(10,22,40,.06);display:flex;align-items:center;justify-content:center}
+.mini-receipt .mr-logo img{width:100%;height:100%;object-fit:contain}
+.mini-receipt .mr-name{font-family:'Cinzel',serif;font-weight:800;font-size:13px;color:var(--navy-deep);letter-spacing:.5px}
+.mini-receipt .mr-meta{font-size:9.5px;color:var(--text-muted)}
+.mini-receipt .mr-row{display:flex;justify-content:space-between;font-size:10.5px;color:var(--text-dark);padding:2px 0}
+.mini-receipt .mr-total{border-top:1px solid rgba(201,163,73,.4);margin-top:4px;padding-top:5px;font-weight:800;color:var(--navy-deep);font-size:11.5px}
+
+/* ================= MARQUEE ================= */
+.marquee-section{padding:16px 0 26px;position:relative;z-index:1;overflow:hidden}
+.marquee-track{display:flex;gap:12px;width:max-content;animation:marqueeScroll 38s linear infinite}
+.marquee-section:hover .marquee-track{animation-play-state:paused}
+@keyframes marqueeScroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.marquee-track{animation:none;flex-wrap:wrap;width:auto;justify-content:center}}
+.m-box{flex-shrink:0;width:200px;background:linear-gradient(165deg,rgba(14,30,53,.9),rgba(10,22,40,.95));border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.m-box-icon{width:34px;height:34px;border-radius:9px;background:rgba(201,163,73,.12);display:flex;align-items:center;justify-content:center;color:var(--gold-bright)}
+.m-box-icon svg{width:18px;height:18px}
+.m-box-title{font-weight:800;font-size:13px;color:#fff;line-height:1.25}
+.m-box-sub{font-size:11px;color:rgba(245,245,245,.55);line-height:1.4}
+.m-box-pro{font-size:9px;color:var(--gold);font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+
+/* ================= HOW IT WORKS ================= */
+.how-section{max-width:1000px;margin:0 auto;padding:10px 16px 30px;position:relative;z-index:1}
+.sec-head{font-family:'Cinzel',serif;font-size:clamp(20px,5vw,28px);font-weight:800;color:#fff;text-align:center;margin-bottom:6px}
+.sec-sub{text-align:center;font-size:13px;color:rgba(245,245,245,.55);margin-bottom:22px}
+.how-grid{display:grid;grid-template-columns:1fr;gap:12px}
+.how-card{background:linear-gradient(165deg,rgba(14,30,53,.85),rgba(10,22,40,.92));border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;gap:14px;align-items:flex-start}
+.how-num{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--gold-bright),var(--gold));color:#0a1628;font-family:'Cinzel',serif;font-weight:900;font-size:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.how-t{font-weight:800;font-size:15px;color:#fff;margin-bottom:3px}
+.how-d{font-size:12.5px;color:rgba(245,245,245,.6);line-height:1.5}
+.how-link{display:block;text-align:center;margin-top:18px;font-size:13px;font-weight:700;color:var(--gold-bright)}
+.help-teaser{max-width:1000px;margin:0 auto 26px;padding:0 16px;position:relative;z-index:1}
+.help-teaser a{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px;border-radius:14px;background:rgba(201,163,73,.08);border:1px solid var(--line);color:var(--gold-bright);font-weight:700;font-size:13px}
+.help-teaser a:hover{background:rgba(201,163,73,.14)}
+.help-teaser svg{width:18px;height:18px;flex-shrink:0}
+
+/* ================= FOOTER ================= */
+.footer{position:relative;z-index:1;border-top:1px solid var(--line);padding:26px 16px 30px;margin-top:auto;background:linear-gradient(180deg,transparent,rgba(5,8,16,.9))}
+.footer-in{max-width:1000px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.footer-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.f-btn{display:inline-flex;align-items:center;gap:7px;padding:10px 16px;border-radius:10px;font-weight:700;font-size:12.5px;border:1px solid var(--line);color:#f5f5f5;transition:all .2s}
+.f-btn:hover{border-color:var(--gold);color:var(--gold-bright)}
+.f-btn svg{width:15px;height:15px}
+.f-btn.gold{background:linear-gradient(135deg,var(--gold-bright),var(--gold));color:#0a1628;border:0}
+.f-links{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;font-size:11.5px;color:rgba(245,245,245,.5)}
+.f-links a:hover{color:var(--gold-bright)}
+.f-powered{font-size:11px;color:rgba(245,245,245,.4);letter-spacing:.5px}
+.f-powered b{color:var(--gold-soft)}
+
+/* ================= MODAL ================= */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:300;display:flex;align-items:center;justify-content:center;padding:18px;opacity:0;pointer-events:none;transition:opacity .25s}
+.modal-overlay.open{opacity:1;pointer-events:auto}
+.modal{width:100%;max-width:400px;background:linear-gradient(165deg,#0e1e35,#0a1628 60%,#050810);border:1px solid var(--line);border-radius:18px;padding:24px;text-align:center;transform:scale(.95);transition:transform .25s}
+.modal-overlay.open .modal{transform:scale(1)}
+.modal h3{font-family:'Cinzel',serif;font-size:19px;color:#fff;margin-bottom:8px;letter-spacing:.5px}
+.modal p{font-size:13px;color:rgba(245,245,245,.6);margin-bottom:18px}
+.google-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:13px;border-radius:11px;background:#fff;color:#1a1a1a;font-weight:700;font-size:14px;margin-bottom:10px;transition:all .2s}
+.google-btn:hover{box-shadow:0 8px 24px rgba(255,255,255,.15)}
+.google-btn svg{width:18px;height:18px}
+.modal-close{font-size:12px;color:rgba(245,245,245,.4);padding:8px}
+.modal-close:hover{color:#fff}
+
+/* ================= TOAST ================= */
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:linear-gradient(135deg,var(--gold-bright),var(--gold));color:#0a1628;padding:13px 22px;border-radius:99px;font-size:13px;font-weight:700;z-index:9999;opacity:0;pointer-events:none;transition:all .35s cubic-bezier(.2,.9,.3,1.1);box-shadow:0 15px 40px rgba(201,163,73,.5);max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ================= RESPONSIVE ================= */
+@media(min-width:640px){
+  .build-inner{grid-template-columns:1fr 1fr;padding:28px}
+  .build-form{grid-column:1/2}
+  .build-preview{grid-column:2/3;grid-row:1/3;align-self:start;position:sticky;top:80px}
+  .how-grid{grid-template-columns:repeat(3,1fr)}
+  .hero{padding:48px 20px 30px}
+}
+@media(min-width:900px){.build-inner{padding:32px 36px;gap:26px}.m-box{width:220px}}
+@media(max-width:480px){.tb-brand span{display:none}.btn-header{padding:8px 11px;font-size:11px}.lang-select{padding:8px;font-size:11px}.icon-btn{width:38px;height:38px}.build-form{grid-template-columns:1fr}.mobile-row select{max-width:84px}}
+
+/* ================= PRINT ================= */
+@media print{.printer-bg,.topbar,.hero,.build-wrap,.marquee-section,.how-section,.help-teaser,.footer,.drawer,.drawer-overlay,.modal-overlay,#toast{display:none!important}body{background:#fff;color:#000}}
+</style>
+</head>
+<body>
+
+<!-- ================= SVG SPRITE ================= -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol>
+  <symbol id="i-wa" viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 14.4c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.7.1-.2.3-.7.9-.9 1.1-.2.2-.3.2-.6.1-1.6-.8-2.6-1.4-3.6-3.2-.3-.5.3-.4.8-1.4.1-.2 0-.4 0-.5 0-.1-.7-1.6-.9-2.2-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4 0 1.4 1 2.8 1.2 3 .1.2 2 3 4.8 4.2 2.3 1 2.8.8 3.3.8.5-.1 1.7-.7 1.9-1.3.2-.7.2-1.2.2-1.3-.1-.1-.3-.2-.6-.3zM12 21.5c-1.7 0-3.3-.4-4.7-1.3l-.3-.2-3.5.9.9-3.4-.2-.4A9.5 9.5 0 0 1 2.5 12 9.5 9.5 0 0 1 12 2.5 9.5 9.5 0 0 1 21.5 12 9.5 9.5 0 0 1 12 21.5z"/></symbol>
+  <symbol id="i-photo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></symbol>
+  <symbol id="i-pdf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></symbol>
+  <symbol id="i-instagram" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></symbol>
+  <symbol id="i-ticket" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><line x1="13" y1="5" x2="13" y2="19"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 2 2V2l-2 2-3-2-3 2-3-2-3 2-3-2z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="16" y2="13"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></symbol>
+  <symbol id="i-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l4-14 5 9 5-9 4 14"/></symbol>
+</svg>
+
+<div class="printer-bg" aria-hidden="true"></div>
+
+<div class="app-shell">
+
+  <div id="landingMode" class="landing-mode">
+    <header class="topbar">
+      <div class="tb-in">
+        <div class="tb-brand">
+          <img src="invoicer.png" alt="VAAN" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+          <svg style="display:none;width:34px;height:34px;color:var(--gold)"><use href="#i-logo"/></svg>
+          <span>VAAN Invoice</span>
+        </div>
+        <div class="tb-right">
+          <select class="lang-select" id="langSelect" aria-label="Language">
+            <option value="en">EN</option><option value="hi">हिं</option><option value="it">IT</option>
+          </select>
+          <button class="btn-header btn-outline" id="installBtn" style="display:none" data-i18n="nav.install">📲 Install App</button>
+          <button class="btn-header btn-gold" id="loginBtn" data-i18n="nav.login">Login</button>
+          <button class="icon-btn" id="menuBtn" aria-label="Menu"><svg><use href="#i-menu"/></svg></button>
+        </div>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="hero-eyebrow" data-i18n="hero.eyebrow">Invoices in Seconds · Worldwide · Multiple Languages Supported</div>
+      <h1><span data-i18n="hero.h1a">Create Your</span> <span data-i18n="hero.h1b">Template</span> <span data-i18n="hero.h1c">— Free</span></h1>
+      <p class="hero-sub" data-i18n="hero.sub">Build your invoice template in 30 seconds. No signup needed to start.</p>
+      <div class="hero-ctas">
+        <button class="cta-primary" id="startBtn" data-i18n="hero.ctaPrimary">🚀 Start Building — Free</button>
+        <button class="cta-secondary" id="signupBtn" data-i18n="hero.ctaSecondary">Sign Up &amp; Start Free</button>
+      </div>
+      <a class="hero-deeplink" href="help.html#signup" data-i18n="hero.howToSignup">How to Sign Up <svg style="width:14px;height:14px"><use href="#i-arrow"/></svg></a>
+      <div class="trust-strip">
+        <span><svg><use href="#i-check"/></svg><span data-i18n="hero.trust1">3 free invoices</span></span>
+        <span><svg><use href="#i-check"/></svg><span data-i18n="hero.trust2">No card needed</span></span>
+        <span><svg><use href="#i-check"/></svg><span data-i18n="hero.trust3">Multiple languages supported</span></span>
+      </div>
+    </section>
+
+    <section class="build-wrap">
+      <div class="build-box flash" id="buildBox">
+        <div class="build-inner">
+          <div>
+            <div class="build-header"><span data-i18n="build.header">Build Your Template</span></div>
+            <div class="build-sub" data-i18n="build.sub">All fields optional — fill what you like, preview updates live.</div>
+            <div class="build-form">
+              <div class="b-field full">
+                <label data-i18n="build.logo">Logo</label>
+                <div class="logo-upload">
+                  <div class="logo-preview" id="logoPreview"><svg><use href="#i-image"/></svg></div>
+                  <label class="logo-btn" for="logoInput" data-i18n="build.logoBtn">Upload Logo</label>
+                  <input type="file" id="logoInput" accept="image/*" style="display:none">
+                </div>
+              </div>
+              <div class="b-field full"><label data-i18n="build.businessName">Business Name</label><input type="text" id="bBizName" placeholder="e.g. Sharma Traders"></div>
+              <div class="b-field full">
+                <label data-i18n="build.mobile">Mobile Number</label>
+                <div class="mobile-row">
+                  <select id="bDialCode"><option value="+91">+91</option><option value="+39">+39</option><option value="+1">+1</option><option value="+44">+44</option><option value="+971">+971</option><option value="+61">+61</option></select>
+                  <input type="tel" id="bMobile" placeholder="98765 43210">
+                </div>
+              </div>
+              <div class="b-field"><label data-i18n="build.city">City</label><input type="text" id="bCity" placeholder="e.g. Karnal"></div>
+              <div class="b-field"><label data-i18n="build.state">State</label><input type="text" id="bState" placeholder="e.g. Haryana"></div>
+              <div class="b-field full">
+                <label data-i18n="build.country">Country</label>
+                <input type="text" id="bCountry" placeholder="Name or code — e.g. India / IN" list="countryList">
+                <datalist id="countryList"><option value="India"></option><option value="Italy"></option><option value="United States"></option><option value="United Kingdom"></option><option value="UAE"></option><option value="Australia"></option><option value="Canada"></option><option value="Germany"></option><option value="France"></option></datalist>
+              </div>
+              <div class="b-field full"><label data-i18n="build.signingAuthority">Signing Authority / Owner's Name</label><input type="text" id="bSigningAuth" placeholder="e.g. Vikas Sharma"></div>
+              <div class="build-actions"><button class="btn-save" id="saveTemplateBtn" data-i18n="build.save">Save Template</button></div>
+            </div>
+          </div>
+          <div class="build-preview">
+            <div class="build-preview-label" data-i18n="build.previewLabel">Live Preview</div>
+            <div class="mini-receipt" id="miniReceipt">
+              <div class="mr-top">
+                <div class="mr-logo" id="mrLogo"><svg style="width:18px;height:18px;color:#0a1628"><use href="#i-image"/></svg></div>
+                <div><div class="mr-name" id="mrName">Your Business</div><div class="mr-meta" id="mrMeta">City, State, Country</div></div>
+              </div>
+              <div class="mr-row"><span>Sample item</span><span>₹1,000</span></div>
+              <div class="mr-row"><span>Sample item 2</span><span>₹500</span></div>
+              <div class="mr-total"><span>Total</span><span>₹1,500</span></div>
+              <div class="mr-meta" style="text-align:center;margin-top:8px;font-style:italic;font-size:9px" id="mrAuth">Authorized By: —</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="marquee-section"><div class="marquee-track" id="marqueeTrack"></div></section>
+
+    <section class="how-section">
+      <div class="sec-head" data-i18n="how.header">How It Works</div>
+      <div class="sec-sub" data-i18n="how.sub">From blank to sent in three simple steps.</div>
+      <div class="how-grid">
+        <div class="how-card"><div class="how-num">1</div><div><div class="how-t" data-i18n="how.s1t">Build</div><div class="how-d" data-i18n="how.s1d">Fill details or speak — AI-powered entry (in Pro plan).</div></div></div>
+        <div class="how-card"><div class="how-num">2</div><div><div class="how-t" data-i18n="how.s2t">Preview</div><div class="how-d" data-i18n="how.s2d">Watch your invoice update live.</div></div></div>
+        <div class="how-card"><div class="how-num">3</div><div><div class="how-t" data-i18n="how.s3t">Send</div><div class="how-d" data-i18n="how.s3d">WhatsApp, PDF, photo, or print.</div></div></div>
+      </div>
+      <a class="how-link" href="help.html" data-i18n="how.guide">See full guide →</a>
+    </section>
+
+    <div class="help-teaser"><a href="help.html"><span data-i18n="helpTeaser.line">New here? See the full process with charts →</span><svg><use href="#i-arrow"/></svg></a></div>
+
+    <footer class="footer">
+      <div class="footer-in">
+        <div class="footer-btns">
+          <a class="f-btn gold" href="https://vaanconsultancy.in" target="_blank" rel="noopener"><svg><use href="#i-globe"/></svg><span data-i18n="footer.website">vaanconsultancy.in</span></a>
+          <a class="f-btn" href="https://www.instagram.com/vaan_consultancy" target="_blank" rel="noopener"><svg><use href="#i-instagram"/></svg><span>@vaan_consultancy</span></a>
+          <a class="f-btn" href="tel:9671163712"><svg><use href="#i-phone"/></svg><span>9671163712</span></a>
+          <a class="f-btn" href="https://wa.me/919671163712" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg><span data-i18n="footer.whatsapp">WhatsApp</span></a>
+        </div>
+        <div class="f-links">
+          <a href="help.html" data-i18n="footer.help">Help</a>
+          <a href="help.html#privacy" data-i18n="footer.privacy">Privacy</a>
+          <a href="help.html#terms" data-i18n="footer.terms">Terms</a>
+          <button id="footerLangBtn" style="font-size:11.5px;color:rgba(245,245,245,.5)" data-i18n="footer.language">Language</button>
+        </div>
+        <div class="f-powered"><b data-i18n="footer.powered">Powered by VAAN Consultancy</b></div>
+      </div>
+    </footer>
+  </div><!-- /landingMode -->
+
+  <!-- CHUNK 2 APP MODE HTML IS APPENDED HERE -->
+
+</div><!-- /app-shell -->
+
+<!-- DRAWER -->
+<div class="drawer-overlay" id="drawerOverlay"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-head"><div class="drawer-title">VAAN Invoice</div><button class="icon-btn" id="drawerClose"><svg><use href="#i-close"/></svg></button></div>
+  <a class="drawer-item" href="#" id="drawerHome"><svg><use href="#i-receipt"/></svg><span data-i18n="menu.home">Home</span></a>
+  <button class="drawer-item" id="drawerSignup"><svg><use href="#i-doc"/></svg><span data-i18n="menu.signup">Sign Up &amp; Start Free</span></button>
+  <a class="drawer-item" href="help.html"><svg><use href="#i-chart"/></svg><span data-i18n="menu.help">Help</span></a>
+  <a class="drawer-item" href="tel:9671163712"><svg><use href="#i-phone"/></svg><span data-i18n="menu.call">Call 9671163712</span></a>
+  <a class="drawer-item" href="https://wa.me/919671163712" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg><span data-i18n="menu.whatsapp">WhatsApp</span></a>
+  <a class="drawer-item" href="https://www.instagram.com/vaan_consultancy" target="_blank" rel="noopener"><svg><use href="#i-instagram"/></svg><span>@vaan_consultancy</span></a>
+</aside>
+
+<!-- SIGN-IN MODAL -->
+<div class="modal-overlay" id="signinModal">
+  <div class="modal">
+    <h3 data-i18n="build.signinHeader">Sign in to save your template</h3>
+    <p data-i18n="build.signinLine">Use Google to save this to your account.</p>
+    <button class="google-btn" id="googleSigninBtn">
+      <svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.9 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.5 6.1 29.5 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.3-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.5 6.1 29.5 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.1-11.3-7.5l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.1-4.1 5.6l6.2 5.2C41 35.2 44 30 44 24c0-1.3-.1-2.3-.4-3.5z"/></svg>
+      <span data-i18n="build.signinBtn">Continue with Google</span>
+    </button>
+    <button class="modal-close" id="signinClose" data-i18n="common.cancel">Cancel</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const CONFIG={SUPABASE_URL:"https://mcflkefxdqqvtkwhjqsj.supabase.co",SUPABASE_PUBLISHABLE_KEY:"sb_publishable__I7SuIY6rj5I-yTzqYCblQ_XvNrIp_p",APP_NAME:"VAAN Invoice"};
+const I18N={
+en:{"nav.install":"📲 Install App","nav.login":"Login","nav.language":"Language","menu.home":"Home","menu.signup":"Sign Up & Start Free","menu.help":"Help","menu.call":"Call 9671163712","menu.whatsapp":"WhatsApp","hero.eyebrow":"Invoices in Seconds · Worldwide · Multiple Languages Supported","hero.h1a":"Create Your","hero.h1b":"Template","hero.h1c":"— Free","hero.sub":"Build your invoice template in 30 seconds. No signup needed to start.","hero.ctaPrimary":"🚀 Start Building — Free","hero.ctaSecondary":"Sign Up & Start Free","hero.howToSignup":"How to Sign Up","hero.trust1":"3 free invoices","hero.trust2":"No card needed","hero.trust3":"Multiple languages supported","build.header":"Build Your Template","build.sub":"All fields optional — fill what you like, preview updates live.","build.logo":"Logo","build.logoBtn":"Upload Logo","build.businessName":"Business Name","build.mobile":"Mobile Number","build.city":"City","build.state":"State","build.country":"Country","build.signingAuthority":"Signing Authority / Owner's Name","build.save":"Save Template","build.previewLabel":"Live Preview","build.signinHeader":"Sign in to save your template","build.signinLine":"Use Google to save this to your account.","build.signinBtn":"Continue with Google","common.cancel":"Cancel","marquee.voice.t":"Voice-to-Invoice","marquee.voice.s":"Speak in your language — AI fills it","marquee.voice.pro":"In Pro plan","marquee.country.t":"Worldwide Taxes","marquee.country.s":"GST, IVA, or custom","marquee.docs.t":"Quotation + Invoice","marquee.docs.s":"One tool, both docs","marquee.dashboard.t":"Dashboard","marquee.dashboard.s":"Charts, revenue, chase list","marquee.dashboard.pro":"In Pro plan","marquee.taxMode.t":"Client or Owner Tax","marquee.taxMode.s":"Show it or track it","marquee.credits.t":"Pay-As-You-Go Credits","marquee.credits.s":"Never expire","marquee.coupons.t":"Coupon Discounts","marquee.coupons.s":"Save on credits or Pro","marquee.pwa.t":"Install as App","marquee.pwa.s":"PWA on your phone","marquee.cloud.t":"Cloud-Synced Templates","marquee.cloud.s":"Any device, same account","marquee.signature.t":"Custom Signature","marquee.signature.s":"Type, draw, or upload","how.header":"How It Works","how.sub":"From blank to sent in three simple steps.","how.s1t":"Build","how.s1d":"Fill details or speak — AI-powered entry (in Pro plan).","how.s2t":"Preview","how.s2d":"Watch your invoice update live.","how.s3t":"Send","how.s3d":"WhatsApp, PDF, photo, or print.","how.guide":"See full guide →","helpTeaser.line":"New here? See the full process with charts →","footer.website":"vaanconsultancy.in","footer.whatsapp":"WhatsApp","footer.help":"Help","footer.privacy":"Privacy","footer.terms":"Terms","footer.language":"Language","footer.powered":"Powered by VAAN Consultancy"},
+hi:{"nav.install":"📲 ऐप इंस्टॉल करें","nav.login":"लॉगिन","nav.language":"भाषा","menu.home":"होम","menu.signup":"साइन अप करें और मुफ़्त शुरू करें","menu.help":"मदद","menu.call":"कॉल करें 9671163712","menu.whatsapp":"व्हाट्सएप","hero.eyebrow":"सेकंडों में इनवॉइस · दुनिया भर में · कई भाषाएँ समर्थित","hero.h1a":"अपना","hero.h1b":"टेम्पलेट","hero.h1c":"बनाएं — मुफ़्त","hero.sub":"30 सेकंड में अपना इनवॉइस टेम्पलेट बनाएं। शुरू करने के लिए साइनअप की ज़रूरत नहीं।","hero.ctaPrimary":"🚀 बनाना शुरू करें — मुफ़्त","hero.ctaSecondary":"साइन अप करें और मुफ़्त शुरू करें","hero.howToSignup":"साइन अप कैसे करें","hero.trust1":"3 मुफ़्त इनवॉइस","hero.trust2":"कार्ड की ज़रूरत नहीं","hero.trust3":"कई भाषाएँ समर्थित","build.header":"अपना टेम्पलेट बनाएं","build.sub":"सभी फ़ील्ड वैकल्पिक — जो चाहें भरें, प्रीव्यू लाइव अपडेट होता है।","build.logo":"लोगो","build.logoBtn":"लोगो अपलोड करें","build.businessName":"व्यवसाय का नाम","build.mobile":"मोबाइल नंबर","build.city":"शहर","build.state":"राज्य","build.country":"देश","build.signingAuthority":"हस्ताक्षर अधिकारी / मालिक का नाम","build.save":"टेम्पलेट सहेजें","build.previewLabel":"लाइव प्रीव्यू","build.signinHeader":"टेम्पलेट सहेजने के लिए साइन इन करें","build.signinLine":"इसे अपने खाते में सहेजने के लिए Google का उपयोग करें।","build.signinBtn":"Google के साथ जारी रखें","common.cancel":"रद्द करें","marquee.voice.t":"आवाज़ से इनवॉइस","marquee.voice.s":"अपनी भाषा में बोलें — AI भर देगा","marquee.voice.pro":"प्रो प्लान में","marquee.country.t":"दुनिया भर के टैक्स","marquee.country.s":"GST, IVA, या कस्टम","marquee.docs.t":"कोटेशन + इनवॉइस","marquee.docs.s":"एक टूल, दोनों दस्तावेज़","marquee.dashboard.t":"डैशबोर्ड","marquee.dashboard.s":"चार्ट, राजस्व, चेज़ लिस्ट","marquee.dashboard.pro":"प्रो प्लान में","marquee.taxMode.t":"क्लाइंट या ओनर टैक्स","marquee.taxMode.s":"दिखाएं या ट्रैक करें","marquee.credits.t":"पे-एज़-यू-गो क्रेडिट","marquee.credits.s":"कभी समाप्त नहीं","marquee.coupons.t":"कूपन छूट","marquee.coupons.s":"क्रेडिट या प्रो पर बचाएं","marquee.pwa.t":"ऐप के रूप में इंस्टॉल करें","marquee.pwa.s":"अपने फ़ोन पर PWA","marquee.cloud.t":"क्लाउड-सिंक टेम्पलेट","marquee.cloud.s":"कोई भी डिवाइस, वही खाता","marquee.signature.t":"कस्टम हस्ताक्षर","marquee.signature.s":"टाइप, ड्रॉ, या अपलोड","how.header":"यह कैसे काम करता है","how.sub":"तीन आसान चरणों में रिक्त से भेजे तक।","how.s1t":"बनाएं","how.s1d":"विवरण भरें या बोलें — AI-संचालित प्रविष्टि (प्रो प्लान में)।","how.s2t":"प्रीव्यू","how.s2d":"अपना इनवॉइस लाइव अपडेट होते देखें।","how.s3t":"भेजें","how.s3d":"व्हाट्सएप, PDF, फ़ोटो, या प्रिंट।","how.guide":"पूरी गाइड देखें →","helpTeaser.line":"नए हैं? चार्ट के साथ पूरी प्रक्रिया देखें →","footer.website":"vaanconsultancy.in","footer.whatsapp":"व्हाट्सएप","footer.help":"मदद","footer.privacy":"गोपनीयता","footer.terms":"शर्तें","footer.language":"भाषा","footer.powered":"VAAN Consultancy द्वारा संचालित"},
+it:{"nav.install":"📲 Installa App","nav.login":"Accedi","nav.language":"Lingua","menu.home":"Home","menu.signup":"Registrati e inizia gratis","menu.help":"Aiuto","menu.call":"Chiama 9671163712","menu.whatsapp":"WhatsApp","hero.eyebrow":"Fatture in Secondi · In tutto il mondo · Più lingue supportate","hero.h1a":"Crea il tuo","hero.h1b":"Template","hero.h1c":"— Gratis","hero.sub":"Crea il tuo template fattura in 30 secondi. Nessuna registrazione per iniziare.","hero.ctaPrimary":"🚀 Inizia a creare — Gratis","hero.ctaSecondary":"Registrati e inizia gratis","hero.howToSignup":"Come registrarsi","hero.trust1":"3 fatture gratuite","hero.trust2":"Nessuna carta richiesta","hero.trust3":"Più lingue supportate","build.header":"Crea il tuo Template","build.sub":"Tutti i campi opzionali — compila ciò che vuoi, l'anteprima si aggiorna in tempo reale.","build.logo":"Logo","build.logoBtn":"Carica Logo","build.businessName":"Nome attività","build.mobile":"Numero di cellulare","build.city":"Città","build.state":"Stato/Regione","build.country":"Paese","build.signingAuthority":"Autorità firmataria / Nome del titolare","build.save":"Salva Template","build.previewLabel":"Anteprima live","build.signinHeader":"Accedi per salvare il tuo template","build.signinLine":"Usa Google per salvarlo nel tuo account.","build.signinBtn":"Continua con Google","common.cancel":"Annulla","marquee.voice.t":"Fattura vocale","marquee.voice.s":"Parla nella tua lingua — l'AI compila","marquee.voice.pro":"Nel piano Pro","marquee.country.t":"Tasse mondiali","marquee.country.s":"GST, IVA o personalizzate","marquee.docs.t":"Preventivo + Fattura","marquee.docs.s":"Un tool, entrambi i documenti","marquee.dashboard.t":"Dashboard","marquee.dashboard.s":"Grafici, ricavi, lista solleciti","marquee.dashboard.pro":"Nel piano Pro","marquee.taxMode.t":"Tassa cliente o titolare","marquee.taxMode.s":"Mostrala o monitorala","marquee.credits.t":"Crediti Pay-As-You-Go","marquee.credits.s":"Non scadono mai","marquee.coupons.t":"Sconti coupon","marquee.coupons.s":"Risparmia su crediti o Pro","marquee.pwa.t":"Installa come App","marquee.pwa.s":"PWA sul tuo telefono","marquee.cloud.t":"Template sincronizzati","marquee.cloud.s":"Qualsiasi dispositivo, stesso account","marquee.signature.t":"Firma personalizzata","marquee.signature.s":"Digita, disegna o carica","how.header":"Come funziona","how.sub":"Da vuoto a inviato in tre semplici passi.","how.s1t":"Crea","how.s1d":"Compila i dettagli o parla — inserimento AI (nel piano Pro).","how.s2t":"Anteprima","how.s2d":"Guarda la tua fattura aggiornarsi in tempo reale.","how.s3t":"Invia","how.s3d":"WhatsApp, PDF, foto o stampa.","how.guide":"Vedi guida completa →","helpTeaser.line":"Nuovo qui? Vedi il processo completo con grafici →","footer.website":"vaanconsultancy.in","footer.whatsapp":"WhatsApp","footer.help":"Aiuto","footer.privacy":"Privacy","footer.terms":"Termini","footer.language":"Lingua","footer.powered":"Offerto da VAAN Consultancy"}
+};
+let currentLang=localStorage.getItem("vaan_lang")||"en";
+function t(k){return (I18N[currentLang]&&I18N[currentLang][k])||I18N.en[k]||k;}
+function applyI18n(){document.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=t(el.dataset.i18n);});document.documentElement.lang=currentLang;}
+function setLang(l){currentLang=I18N[l]?l:"en";localStorage.setItem("vaan_lang",currentLang);applyI18n();if(window.__rebuildMarquee)window.__rebuildMarquee();const s=document.getElementById("langSelect");if(s)s.value=currentLang;}
+let toastTimer=null;
+function showToast(m){const el=document.getElementById("toast");el.textContent=m;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2600);}
+const MARQUEE_ITEMS=[{icon:"i-mic",k:"voice",pro:true},{icon:"i-globe",k:"country"},{icon:"i-doc",k:"docs"},{icon:"i-chart",k:"dashboard",pro:true},{icon:"i-lock",k:"taxMode"},{icon:"i-card",k:"credits"},{icon:"i-ticket",k:"coupons"},{icon:"i-cloud",k:"pwa"},{icon:"i-cloud",k:"cloud"},{icon:"i-pen",k:"signature"}];
+function buildMarquee(){const tr=document.getElementById("marqueeTrack");if(!tr)return;const one=MARQUEE_ITEMS.map(it=>`<div class="m-box"><div class="m-box-icon"><svg><use href="#${it.icon}"/></svg></div><div class="m-box-title">${t("marquee."+it.k+".t")}</div><div class="m-box-sub">${t("marquee."+it.k+".s")}</div>${it.pro?`<div class="m-box-pro">${t("marquee."+it.k+".pro")}</div>`:""}</div>`).join("");tr.innerHTML=one+one;}
+window.__rebuildMarquee=buildMarquee;
+const draftKey="vaan_template_draft";
+function loadDraft(){try{return JSON.parse(localStorage.getItem(draftKey)||"{}");}catch{return {};}}
+function saveDraft(){const d={bizName:document.getElementById("bBizName").value,dial:document.getElementById("bDialCode").value,mobile:document.getElementById("bMobile").value,city:document.getElementById("bCity").value,state:document.getElementById("bState").value,country:document.getElementById("bCountry").value,signingAuth:document.getElementById("bSigningAuth").value,logo:document.getElementById("logoPreview").querySelector("img")?.src||null};localStorage.setItem(draftKey,JSON.stringify(d));}
+function updateMiniPreview(){const name=document.getElementById("bBizName").value.trim()||"Your Business";const city=document.getElementById("bCity").value.trim();const state=document.getElementById("bState").value.trim();const country=document.getElementById("bCountry").value.trim();const auth=document.getElementById("bSigningAuth").value.trim();document.getElementById("mrName").textContent=name;const meta=[city,state,country].filter(Boolean).join(", ")||"City, State, Country";document.getElementById("mrMeta").textContent=meta;document.getElementById("mrAuth").textContent="Authorized By: "+(auth||"—");saveDraft();}
+function handleLogo(file){if(!file)return;const r=new FileReader();r.onload=e=>{const img=new Image();img.onload=()=>{const max=512;const sc=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=img.width*sc;c.height=img.height*sc;c.getContext("2d").drawImage(img,0,0,c.width,c.height);const d=c.toDataURL("image/webp",.85);document.getElementById("logoPreview").innerHTML=`<img src="${d}" alt="logo">`;document.getElementById("mrLogo").innerHTML=`<img src="${d}" alt="logo">`;saveDraft();};img.src=e.target.result;};r.readAsDataURL(file);}
+function openDrawer(){document.getElementById("drawerOverlay").classList.add("open");document.getElementById("drawer").classList.add("open");}
+function closeDrawer(){document.getElementById("drawerOverlay").classList.remove("open");document.getElementById("drawer").classList.remove("open");}
+let supabase=null;
+function getSupabase(){if(!supabase&&window.supabase){supabase=window.supabase.createClient(CONFIG.SUPABASE_URL,CONFIG.SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});}return supabase;}
+async function googleSignIn(){const sb=getSupabase();if(!sb){showToast("Loading… try again");return;}try{saveDraft();const{error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+window.location.pathname}});if(error)showToast("Sign-in failed: "+error.message);}catch(e){showToast("Sign-in failed");}}
+let deferredPrompt=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredPrompt=e;const b=document.getElementById("installBtn");if(b)b.style.display="inline-flex";});
+function openSignin(){document.getElementById("signinModal").classList.add("open");}
+function closeSignin(){document.getElementById("signinModal").classList.remove("open");}
+function bootLanding(){
+  applyI18n();
+  document.getElementById("langSelect").value=currentLang;
+  document.getElementById("langSelect").addEventListener("change",e=>setLang(e.target.value));
+  document.getElementById("footerLangBtn").addEventListener("click",()=>{const o=["en","hi","it"];setLang(o[(o.indexOf(currentLang)+1)%o.length]);});
+  document.getElementById("menuBtn").addEventListener("click",openDrawer);
+  document.getElementById("drawerClose").addEventListener("click",closeDrawer);
+  document.getElementById("drawerOverlay").addEventListener("click",closeDrawer);
+  document.getElementById("drawerSignup").addEventListener("click",()=>{closeDrawer();openSignin();});
+  document.getElementById("startBtn").addEventListener("click",()=>{document.getElementById("buildBox").scrollIntoView({behavior:"smooth",block:"center"});document.getElementById("bBizName").focus({preventScroll:true});});
+  document.getElementById("signupBtn").addEventListener("click",openSignin);
+  document.getElementById("loginBtn").addEventListener("click",openSignin);
+  document.getElementById("signinClose").addEventListener("click",closeSignin);
+  document.getElementById("signinModal").addEventListener("click",e=>{if(e.target.id==="signinModal")closeSignin();});
+  document.getElementById("googleSigninBtn").addEventListener("click",googleSignIn);
+  ["bBizName","bCity","bState","bCountry","bSigningAuth"].forEach(id=>{document.getElementById(id).addEventListener("input",updateMiniPreview);});
+  document.getElementById("logoInput").addEventListener("change",e=>handleLogo(e.target.files[0]));
+  const d=loadDraft();
+  if(d.bizName)document.getElementById("bBizName").value=d.bizName;
+  if(d.dial)document.getElementById("bDialCode").value=d.dial;
+  if(d.mobile)document.getElementById("bMobile").value=d.mobile;
+  if(d.city)document.getElementById("bCity").value=d.city;
+  if(d.state)document.getElementById("bState").value=d.state;
+  if(d.country)document.getElementById("bCountry").value=d.country;
+  if(d.signingAuth)document.getElementById("bSigningAuth").value=d.signingAuth;
+  if(d.logo){document.getElementById("logoPreview").innerHTML=`<img src="${d.logo}" alt="logo">`;document.getElementById("mrLogo").innerHTML=`<img src="${d.logo}" alt="logo">`;}
+  updateMiniPreview();
+  document.getElementById("saveTemplateBtn").addEventListener("click",async()=>{
+    saveDraft();
+    const sb=getSupabase();
+    let session=null;if(sb){const r=await sb.auth.getSession();session=r.data.session;}
+    if(!session){openSignin();return;}
+    try{const d=loadDraft();const{error}=await sb.from("profiles").update({business_name:d.bizName||null,phone:(d.dial||"")+(d.mobile||""),city:d.city||null,state:d.state||null,country:d.country||null,signing_authority:d.signingAuth||null,preferred_language:currentLang}).eq("id",session.user.id);if(error)throw error;showToast("Template saved ✓");if(window.__enterAppMode)window.__enterAppMode();}catch(e){showToast("Save failed: "+(e.message||"try again"));}
+  });
+  buildMarquee();
+  getSupabase()?.auth.getSession().then(({data})=>{if(data.session&&window.__enterAppMode)window.__enterAppMode();});
+}
+document.addEventListener("DOMContentLoaded",()=>{bootLanding();window.VAAN={CONFIG,t,setLang,showToast,getSupabase,openSignin,closeSignin,googleSignIn,loadDraft,saveDraft,applyI18n};});
+</script>
+
+<!-- CHUNK 2 APP-MODE SCRIPT + CHUNK 3 CLOSE WILL CONTINUE FROM HERE --><!-- ===== CHUNK 2 START ===== -->
+
+<!-- ===== APP-MODE CSS ===== -->
+<style>
+#appMode{display:none}
+#appMode.active{display:block}
+#landingMode.hidden{display:none}
+.app-topbar{padding:8px 14px}
+.app-main{max-width:1000px;margin:0 auto;padding:14px 14px 90px}
+.app-screen{animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.scr-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.scr-title{font-family:'Cinzel',serif;font-size:20px;font-weight:800;color:#fff;letter-spacing:.5px;display:flex;align-items:center;gap:8px}
+.pro-tag{font-size:9px;background:linear-gradient(135deg,var(--gold-bright),var(--gold));color:#0a1628;padding:2px 7px;border-radius:6px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;font-family:'Inter',sans-serif}
+.credits-pill{background:rgba(201,163,73,.15);border:1px solid var(--line);color:var(--gold-bright);padding:6px 12px;border-radius:99px;font-size:12px;font-weight:800;font-family:'JetBrains Mono',monospace}
+.expiry-banner{background:linear-gradient(135deg,rgba(201,163,73,.18),rgba(201,163,73,.08));border-bottom:1px solid var(--line);padding:9px 14px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--gold-bright);flex-wrap:wrap}
+.expiry-btn{background:linear-gradient(135deg,var(--gold-bright),var(--gold));color:#0a1628;padding:5px 12px;border-radius:7px;font-weight:800;font-size:11px}
+.expiry-dismiss{margin-left:auto;color:rgba(245,245,245,.5);font-size:16px;padding:4px 8px}
+.doc-toggle{display:inline-flex;background:rgba(5,8,16,.6);border:1px solid var(--line);border-radius:9px;padding:3px}
+.dt-btn{padding:7px 16px;border-radius:7px;font-size:12px;font-weight:700;color:rgba(245,245,245,.6);transition:all .2s}
+.dt-btn.active{background:linear-gradient(135deg,var(--gold-bright),var(--gold));color:#0a1628}
+.card{background:linear-gradient(165deg,rgba(14,30,53,.85),rgba(10,22,40,.92));border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.card-label{font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:2.5px;font-weight:700;color:var(--gold);text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fld{display:flex;flex-direction:column;gap:5px}
+.fld label{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2px;font-weight:700;color:var(--gold);text-transform:uppercase}
+.fld input,.fld select{background:rgba(5,8,16,.6);border:1px solid rgba(201,163,73,.25);border-radius:9px;padding:10px 12px;color:#f5f5f5;font-size:13px;outline:none;width:100%;transition:all .2s}
+.fld input:focus,.fld select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,163,73,.1)}
+.fld input::placeholder{color:rgba(245,245,245,.3)}
+.voice-bar{display:flex;gap:8px;margin-bottom:14px}
+.voice-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:13px;border-radius:11px;background:linear-gradient(135deg,rgba(201,163,73,.18),rgba(201,163,73,.08));border:1px solid var(--line);color:var(--gold-bright);font-weight:800;font-size:13px;transition:all .2s}
+.voice-btn:hover{border-color:var(--gold);background:rgba(201,163,73,.25)}
+.voice-btn.rec{background:linear-gradient(135deg,#e11d2a,#8b1019);color:#fff;animation:pulseRec 1.2s infinite}
+@keyframes pulseRec{0%,100%{box-shadow:0 0 0 0 rgba(225,29,42,.5)}50%{box-shadow:0 0 0 8px rgba(225,29,42,0)}}
+.voice-btn svg{width:18px;height:18px}
+.voice-upgrade{padding:13px 16px;border-radius:11px;background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--gold-bright);font-weight:700;font-size:12px}
+.line-row{display:grid;grid-template-columns:1fr 70px 100px 38px;gap:6px;margin-bottom:7px;align-items:center}
+.line-row input{background:rgba(5,8,16,.6);border:1px solid rgba(201,163,73,.25);border-radius:8px;padding:10px;color:#f5f5f5;font-size:13px;outline:none;width:100%}
+.line-row input:focus{border-color:var(--gold)}
+.line-del{width:38px;height:38px;border-radius:8px;background:rgba(225,29,42,.1);border:1px solid rgba(225,29,42,.35);color:#ff6b6b;font-size:15px;display:flex;align-items:center;justify-content:center}
+.btn-add-line{width:100%;padding:11px;border-radius:9px;background:rgba(201,163,73,.08);border:1px dashed rgba(201,163,73,.4);color:var(--gold-bright);font-weight:700;font-size:12px;letter-spacing:.5px;margin-top:4px;transition:all .2s}
+.btn-add-line:hover{background:rgba(201,163,73,.15);border-style:solid}
+.line-summary{border-top:1px solid var(--line-soft);margin-top:12px;padding-top:12px;font-size:13px}
+.line-summary>div{display:flex;justify-content:space-between;padding:4px 0;color:rgba(245,245,245,.75)}
+.line-summary b{color:var(--gold-bright);font-family:'JetBrains Mono',monospace}
+.line-total{border-top:1px solid var(--line);margin-top:6px;padding-top:8px!important;font-size:15px;font-weight:800;color:#fff}
+.line-total b{font-size:17px}
+.status-toggle{display:flex;gap:8px;margin-bottom:12px}
+.st-btn{flex:1;padding:12px;border-radius:10px;background:rgba(5,8,16,.6);border:1px solid var(--line);color:rgba(245,245,245,.6);font-weight:700;font-size:13px;transition:all .2s}
+.st-btn.active[data-status="paid"]{background:linear-gradient(135deg,#25b46e,#1a8a52);color:#fff;border-color:transparent}
+.st-btn.active[data-status="pending"]{background:linear-gradient(135deg,#e11d2a,#8b1019);color:#fff;border-color:transparent}
+.due-wrap{margin-top:8px}
+.switch{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;color:rgba(245,245,245,.75)}
+.switch input{display:none}
+.slider{width:40px;height:22px;background:rgba(255,255,255,.12);border-radius:99px;position:relative;transition:.25s}
+.slider::before{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.25s}
+.switch input:checked+.slider{background:var(--gold)}
+.switch input:checked+.slider::before{transform:translateX(18px)}
+.due-input{margin-top:8px}
+.display-mode-toggle{display:flex;gap:6px;margin-bottom:10px;padding:4px;background:rgba(5,8,16,.6);border:2px solid var(--gold);border-radius:10px}
+.dm-btn{flex:1;padding:10px;border-radius:8px;font-weight:800;font-size:12px;color:rgba(245,245,245,.6);transition:all .2s}
+.dm-btn.active{background:linear-gradient(135deg,var(--gold-bright),var(--gold));color:#0a1628}
+.hint{font-size:11px;color:rgba(245,245,245,.5);margin-bottom:10px;line-height:1.5}
+.tax-preset{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;background:rgba(5,8,16,.5);border:1px solid var(--line-soft);margin-bottom:6px;font-size:12.5px}
+.tax-preset input[type=text]{flex:1;background:transparent;border:0;color:#fff;font-size:12.5px;outline:none;min-width:0}
+.tax-preset input[type=number]{width:70px;background:rgba(5,8,16,.6);border:1px solid rgba(201,163,73,.25);border-radius:6px;padding:5px 8px;color:var(--gold-bright);font-size:12px;text-align:right}
+.tax-preset .tax-del{width:26px;height:26px;border-radius:6px;background:rgba(225,29,42,.1);border:1px solid rgba(225,29,42,.35);color:#ff6b6b;font-size:12px}
+.preview-container{overflow-x:auto;padding:4px 0}
+.receipt-card{width:100%;max-width:760px;margin:0 auto;background:var(--marble);border-radius:8px;box-shadow:0 20px 50px rgba(0,0,0,.5);color:var(--text-dark);overflow:hidden;font-size:13px}
+.rc-inner{padding:26px 24px 0;position:relative}
+.rc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid rgba(201,163,73,.3)}
+.rc-brand{display:flex;align-items:center;gap:10px}
+.rc-logo{width:48px;height:48px;border-radius:8px;overflow:hidden;background:rgba(10,22,40,.06);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.rc-logo img{width:100%;height:100%;object-fit:contain}
+.rc-name{font-family:'Cinzel',serif;font-weight:800;font-size:18px;color:var(--navy-deep);letter-spacing:.5px;line-height:1.1}
+.rc-meta{font-size:10.5px;color:var(--text-muted);margin-top:3px;line-height:1.4}
+.rc-stamp{background:var(--navy-deep);color:var(--gold-bright);padding:6px 14px;border-radius:99px;font-family:'Cinzel',serif;font-size:10px;font-weight:700;letter-spacing:2px;flex-shrink:0}
+.rc-stamp.pending{background:linear-gradient(135deg,#e11d2a,#8b1019);color:#fff}
+.rc-title-row{text-align:center;margin-bottom:14px}
+.rc-title{font-family:'Cinzel',serif;font-size:26px;font-weight:800;letter-spacing:4px;color:var(--navy-deep)}
+.rc-date{font-size:11.5px;color:var(--text-muted);margin-top:3px}
+.rc-parties{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:14px}
+.rc-plabel{font-size:9px;font-weight:800;letter-spacing:1.8px;color:var(--gold-dark);text-transform:uppercase;margin-bottom:4px}
+.rc-pname{font-weight:800;color:var(--navy-deep);font-size:13.5px;margin-bottom:2px}
+.rc-pdetail{font-size:11px;color:var(--text-muted);line-height:1.4;white-space:pre-line}
+.rc-table{width:100%;border-collapse:collapse;margin-bottom:12px;font-size:11.5px}
+.rc-table thead th{background:var(--navy-deep);color:var(--gold-bright);padding:9px 10px;text-align:left;font-family:'Cinzel',serif;font-size:10px;letter-spacing:1.5px;text-transform:uppercase}
+.rc-table thead th:nth-child(2),.rc-table thead th:nth-child(3){text-align:right;width:70px}
+.rc-table tbody td{padding:9px 10px;border-bottom:1px solid rgba(201,163,73,.15);background:#fff;color:var(--text-dark);vertical-align:middle}
+.rc-table tbody td:nth-child(2),.rc-table tbody td:nth-child(3){text-align:right;font-weight:600}
+.rc-totals{text-align:right;padding:8px 0;border-top:1px solid rgba(201,163,73,.3);font-size:12px;color:var(--text-dark)}
+.rc-totals>div{padding:2px 0;display:flex;justify-content:space-between;max-width:320px;margin-left:auto}
+.rc-totals .grand{font-family:'Cinzel',serif;font-weight:800;color:var(--navy-deep);font-size:14px;margin-top:4px;padding-top:6px;border-top:1px solid rgba(201,163,73,.3)}
+.rc-links{text-align:center;padding:8px 0 4px;font-size:10px;color:var(--gold-dark)}
+.rc-links a{display:inline-block;margin:0 4px;color:var(--gold-dark);text-decoration:underline}
+.rc-watermark{background:var(--navy-deep);color:rgba(255,255,255,.6);text-align:center;padding:10px;font-size:10px;letter-spacing:1px;margin:0 -24px}
+.rc-watermark.hidden{display:none}
+.action-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.action-box{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 10px;border-radius:12px;background:rgba(5,8,16,.7);border:1px solid var(--line);color:#f5f5f5;font-weight:700;font-size:12px;transition:all .2s}
+.action-box:hover{border-color:var(--gold);color:var(--gold-bright);transform:translateY(-2px)}
+.action-box svg{width:22px;height:22px;color:var(--gold-bright)}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:90;display:flex;background:linear-gradient(180deg,rgba(10,22,40,.98),rgba(5,8,16,.99));border-top:1px solid var(--line);backdrop-filter:blur(20px);padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+.bn-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 4px;color:rgba(245,245,245,.5);font-size:10.5px;font-weight:700;transition:all .2s}
+.bn-item svg{width:22px;height:22px}
+.bn-item.active{color:var(--gold-bright)}
+.bn-item.active svg{filter:drop-shadow(0 0 6px rgba(201,163,73,.5))}
+.dash-locked{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.lock-blur{filter:blur(6px);opacity:.5;padding:16px;pointer-events:none}
+.lock-overlay{position:absolute;inset:0;background:linear-gradient(165deg,rgba(14,30,53,.95),rgba(5,8,16,.97));display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px}
+.lock-overlay h3{font-family:'Cinzel',serif;font-size:16px;color:#fff;margin:10px 0 8px}
+.lock-overlay p{font-size:12px;color:rgba(245,245,245,.6);max-width:300px;line-height:1.5;margin-bottom:14px}
+.btn-upgrade{padding:12px 22px;border-radius:11px;background:linear-gradient(135deg,var(--gold-bright),var(--gold));color:#0a1628;font-weight:800;font-size:13px;box-shadow:0 8px 22px rgba(201,163,73,.4)}
+.dash-metric{text-align:center;padding:18px 12px;border-radius:14px;background:linear-gradient(135deg,rgba(201,163,73,.14),rgba(201,163,73,.06));border:1px solid var(--line);margin-bottom:12px}
+.dm-label{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:2px;font-weight:700;color:var(--gold);text-transform:uppercase;margin-bottom:6px}
+.dm-label small{display:block;color:rgba(245,245,245,.4);letter-spacing:1px;font-size:9px;margin-top:2px}
+.dm-value{font-family:'Cinzel',serif;font-size:32px;font-weight:800;color:#fff;line-height:1}
+.dm-sub{font-size:11px;color:rgba(245,245,245,.5);margin-top:6px}
+.dash-split{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.ds-card{text-align:center;padding:14px 10px;border-radius:12px;border:1px solid var(--line);background:rgba(5,8,16,.6);color:rgba(245,245,245,.7);font-size:11.5px;font-weight:700;transition:all .2s}
+.ds-card b{display:block;font-family:'Cinzel',serif;font-size:19px;margin-top:5px}
+.ds-card.green{border-color:rgba(37,180,110,.5)}.ds-card.green b{color:var(--green)}
+.ds-card.red{border-color:rgba(225,29,42,.5)}.ds-card.red b{color:#ff6b6b}
+.ds-card.active{background:rgba(201,163,73,.1);border-color:var(--gold)}
+.chase-item{display:flex;align-items:center;gap:10px;padding:11px;border-radius:10px;background:rgba(5,8,16,.5);border:1px solid var(--line-soft);margin-bottom:7px;flex-wrap:wrap}
+.chase-info{flex:1;min-width:140px}
+.chase-name{font-weight:800;color:#fff;font-size:13px}
+.chase-meta{font-size:11px;color:rgba(245,245,245,.5);margin-top:2px}
+.chase-amt{font-family:'JetBrains Mono',monospace;font-weight:800;color:var(--gold-bright);font-size:13px}
+.chase-actions{display:flex;gap:6px;flex-wrap:wrap}
+.chase-btn{padding:6px 10px;border-radius:7px;font-size:11px;font-weight:700;border:1px solid var(--line)}
+.chase-btn.paid{background:rgba(37,180,110,.15);border-color:rgba(37,180,110,.5);color:var(--green)}
+.chase-btn.nudge{background:rgba(37,180,110,.1);border-color:rgba(37,180,110,.4);color:#25b46e}
+.sig-preview{padding:14px;border-radius:10px;background:#fff;color:var(--navy-deep);font-family:'Dancing Script',cursive;font-size:26px;text-align:center;min-height:56px;display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+.sig-methods{display:flex;gap:6px}
+.sig-method{flex:1;padding:9px;border-radius:8px;background:rgba(5,8,16,.6);border:1px solid var(--line);color:rgba(245,245,245,.7);font-weight:700;font-size:11.5px}
+.sig-method.active{background:linear-gradient(135deg,var(--gold-bright),var(--gold));color:#0a1628}
+.plan-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line-soft);font-size:13px;color:rgba(245,245,245,.75)}
+.plan-row b{color:var(--gold-bright);font-family:'JetBrains Mono',monospace}
+.plan-actions{display:flex;gap:8px;margin-top:12px}
+.btn-secondary{flex:1;padding:11px;border-radius:10px;background:rgba(5,8,16,.6);border:1px solid var(--line);color:var(--gold-bright);font-weight:700;font-size:12.5px}
+.btn-logout{width:100%;padding:12px;border-radius:10px;background:rgba(225,29,42,.1);border:1px solid rgba(225,29,42,.35);color:#ff6b6b;font-weight:700;font-size:13px;margin-top:8px}
+@media(min-width:720px){.action-grid{grid-template-columns:repeat(4,1fr)}.line-row{grid-template-columns:1fr 80px 120px 42px}}
+@media(max-width:400px){.line-row{grid-template-columns:1fr 55px 80px 34px;gap:4px}.line-row input{padding:8px;font-size:12px}}
+</style>
+
+<!-- ===== APP-MODE HTML ===== -->
+<div id="appMode">
+  <header class="topbar app-topbar">
+    <div class="tb-in">
+      <div style="display:flex;align-items:center;gap:8px">
+        <button class="icon-btn" id="appBackBtn" style="display:none" aria-label="Back"><svg><use href="#i-back"/></svg></button>
+        <div class="tb-brand">
+          <img src="invoicer.png" alt="VAAN" onerror="this.style.display='none'">
+          <span id="appHeaderTitle">VAAN Invoice</span>
+        </div>
+      </div>
+      <div class="tb-right">
+        <span id="appCreditsPill" class="credits-pill">0</span>
+        <button class="icon-btn" id="appMenuBtn" aria-label="Menu"><svg><use href="#i-menu"/></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <div id="planExpiryBanner" class="expiry-banner" style="display:none">
+    <span id="expiryText">Your Pro plan expires soon.</span>
+    <button id="expiryRecharge" class="expiry-btn">Recharge</button>
+    <button id="expiryDismiss" class="expiry-dismiss" aria-label="Dismiss">✕</button>
+  </div>
+
+  <main class="app-main">
+    <!-- CREATE -->
+    <section class="app-screen" id="screen-create">
+      <div class="scr-head">
+        <h2 class="scr-title">Create</h2>
+        <div class="doc-toggle" id="docToggle">
+          <button class="dt-btn active" data-doc="invoice">Invoice</button>
+          <button class="dt-btn" data-doc="quotation">Quotation</button>
+        </div>
+      </div>
+
+      <div class="voice-bar">
+        <button class="voice-btn" id="voiceBtn">
+          <svg><use href="#i-mic"/></svg>
+          <span id="voiceLabel">Speak (in Pro plan)</span>
+        </button>
+        <button class="voice-upgrade" id="voiceUpgrade" style="display:none">Upgrade to Pro</button>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Customer (optional)</div>
+        <div class="grid-2">
+          <div class="fld"><label>Name</label><input type="text" id="cClientName" placeholder="Customer name"></div>
+          <div class="fld"><label>Mobile / WhatsApp</label><input type="tel" id="cClientPhone" placeholder="WhatsApp number"></div>
+          <div class="fld" id="cGstinWrap" style="display:none"><label>Client GSTIN (India)</label><input type="text" id="cClientGstin" placeholder="22AAAAA0000A1Z5"></div>
+          <div class="fld"><label>Date</label><input type="date" id="cDate"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Line Items</div>
+        <div id="lineItems"></div>
+        <button class="btn-add-line" id="addLineBtn">+ Add Item</button>
+        <div class="line-summary">
+          <div><span>Subtotal</span><b id="sumSubtotal">₹0</b></div>
+          <div id="taxLines"></div>
+          <div class="line-total"><span>Total</span><b id="sumTotal">₹0</b></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Payment</div>
+        <div class="status-toggle" id="statusToggle">
+          <button class="st-btn active" data-status="paid">Paid</button>
+          <button class="st-btn" data-status="pending">To Be Paid</button>
+        </div>
+        <div class="due-wrap" id="dueWrap" style="display:none">
+          <label class="switch">
+            <input type="checkbox" id="dueToggle">
+            <span class="slider"></span>
+            <span class="switch-label">Add pay-before date</span>
+          </label>
+          <input type="date" id="cDueDate" class="due-input fld" style="display:none;background:rgba(5,8,16,.6);border:1px solid rgba(201,163,73,.25);border-radius:9px;padding:10px 12px;color:#f5f5f5">
+        </div>
+        <div class="fld" style="margin-top:12px">
+          <label>Transaction Type</label>
+          <select id="cTxnType">
+            <option value="cash">Cash</option>
+            <option value="upi" selected>UPI</option>
+            <option value="card">Card</option>
+            <option value="others">Others</option>
+          </select>
+          <input type="text" id="cTxnNote" placeholder="Specify (e.g. Cheque)" style="display:none;margin-top:8px;background:rgba(5,8,16,.6);border:1px solid rgba(201,163,73,.25);border-radius:9px;padding:10px 12px;color:#f5f5f5">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Live Preview</div>
+        <div class="preview-container">
+          <div id="receiptCard" class="receipt-card">
+            <div class="rc-inner">
+              <div class="rc-head">
+                <div class="rc-brand">
+                  <div class="rc-logo" id="rcLogo"><svg style="width:26px;height:26px;color:#0a1628"><use href="#i-image"/></svg></div>
+                  <div><div class="rc-name" id="rcBizName">Your Business</div><div class="rc-meta" id="rcBizMeta">City, State, Country</div></div>
+                </div>
+                <div class="rc-stamp" id="rcStamp">PAID</div>
+              </div>
+              <div class="rc-title-row"><div class="rc-title" id="rcDocTitle">INVOICE</div><div class="rc-date" id="rcDate">—</div></div>
+              <div class="rc-parties">
+                <div><div class="rc-plabel">FROM</div><div class="rc-pname" id="rcFromName">Your Business</div><div class="rc-pdetail" id="rcFromDetail">—</div></div>
+                <div><div class="rc-plabel">BILL TO</div><div class="rc-pname" id="rcToName">—</div><div class="rc-pdetail" id="rcToDetail">—</div></div>
+              </div>
+              <table class="rc-table"><thead><tr><th>Description</th><th>Qty</th><th>Amount</th></tr></thead><tbody id="rcItems"></tbody></table>
+              <div class="rc-totals" id="rcTotals"></div>
+              <div class="rc-links" id="rcLinks"></div>
+              <div class="rc-watermark" id="rcWatermark">Powered by VAAN Consultancy</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-grid">
+        <button class="action-box" id="actSavePhoto"><svg><use href="#i-photo"/></svg><span>Save Photo</span></button>
+        <button class="action-box" id="actPdf"><svg><use href="#i-pdf"/></svg><span>Download PDF</span></button>
+        <button class="action-box" id="actWhatsapp"><svg><use href="#i-wa"/></svg><span>Send on WhatsApp</span></button>
+        <button class="action-box" id="actPrint"><svg><use href="#i-print"/></svg><span>Print</span></button>
+      </div>
+    </section>
+
+    <!-- DASHBOARD -->
+    <section class="app-screen" id="screen-dashboard" style="display:none">
+      <div class="scr-head"><h2 class="scr-title">Dashboard <span class="pro-tag">Pro</span></h2></div>
+
+      <div id="dashLocked" class="dash-locked">
+        <div class="lock-blur">
+          <div class="dash-metric"><div class="dm-label">Monthly Sales</div><div class="dm-value">₹—</div></div>
+          <div class="dash-split"><div class="ds-card green"><div>Paid Revenue</div><b>₹—</b></div><div class="ds-card red"><div>To Be Paid</div><b>₹—</b></div></div>
+        </div>
+        <div class="lock-overlay">
+          <svg style="width:34px;height:34px;color:var(--gold)"><use href="#i-lock"/></svg>
+          <h3>Dashboard is a Pro feature</h3>
+          <p>Monthly Sales Calculator · Client Payment Reminder Tracking · Tax Calculation (by country)</p>
+          <button class="btn-upgrade" id="dashUpgradeBtn">Upgrade to Pro — ₹499/mo</button>
+        </div>
+      </div>
+
+      <div id="dashUnlocked" style="display:none">
+        <div class="dash-metric">
+          <div class="dm-label">Monthly Sales <small id="dashWindow"></small></div>
+          <div class="dm-value" id="dashMonthly">₹0</div>
+          <div class="dm-sub">Paid + To Be Paid</div>
+        </div>
+        <div class="dash-split">
+          <button class="ds-card green active" id="splitPaid"><div>Paid Revenue</div><b id="dashPaid">₹0</b></button>
+          <button class="ds-card red" id="splitPending"><div>To Be Paid</div><b id="dashPending">₹0</b></button>
+        </div>
+        <div class="card"><div class="card-label" id="chaseTitle">Paid Clients</div><div id="chaseList"></div></div>
+        <div class="card"><div class="card-label">Monthly Revenue</div><canvas id="revenueChart" height="180"></canvas></div>
+        <div class="card"><div class="card-label">Tax Overview <span class="pro-tag">Pro</span></div><div id="taxOverview"></div></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="app-screen" id="screen-settings" style="display:none">
+      <div class="scr-head"><h2 class="scr-title">Settings</h2></div>
+
+      <div class="card">
+        <div class="card-label">Business Profile</div>
+        <div class="logo-upload">
+          <div class="logo-preview" id="setLogoPreview"><svg><use href="#i-image"/></svg></div>
+          <label class="logo-btn" for="setLogoInput">Change Logo</label>
+          <input type="file" id="setLogoInput" accept="image/*" style="display:none">
+        </div>
+        <div class="grid-2" style="margin-top:12px">
+          <div class="fld"><label>Business Name</label><input type="text" id="sBizName"></div>
+          <div class="fld"><label>Mobile</label><input type="tel" id="sMobile"></div>
+          <div class="fld"><label>City</label><input type="text" id="sCity"></div>
+          <div class="fld"><label>State</label><input type="text" id="sState"></div>
+          <div class="fld"><label>Country</label><input type="text" id="sCountry" placeholder="India / IN"></div>
+          <div class="fld"><label>Signing Authority</label><input type="text" id="sSignAuth"></div>
+        </div>
+        <button class="btn-save" id="saveProfileBtn" style="margin-top:12px;width:100%">Save Profile</button>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Taxes</div>
+        <label class="switch"><input type="checkbox" id="taxEnabled"><span class="slider"></span><span class="switch-label">Enable Taxes</span></label>
+        <div id="taxBody" style="display:none;margin-top:12px">
+          <div class="display-mode-toggle" id="displayModeToggle">
+            <button class="dm-btn active" data-mode="client">Client Side</button>
+            <button class="dm-btn" data-mode="owner">Owner Side</button>
+          </div>
+          <p class="hint">Client Side: taxes appear on the invoice. Owner Side: taxes are tracked only in Dashboard.</p>
+          <div class="fld"><label>Country</label><input type="text" id="taxCountry" placeholder="Select country first"></div>
+          <div id="taxPresets" style="margin-top:10px"></div>
+          <button class="btn-add-line" id="addCustomTaxBtn">+ Add Custom Tax</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Custom Links (shown above watermark)</div>
+        <div id="linksList"></div>
+        <button class="btn-add-line" id="addLinkBtn">+ Add Link</button>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Signature</div>
+        <div id="sigPreview" class="sig-preview">No signature yet</div>
+        <div class="sig-methods">
+          <button class="sig-method active" data-method="type">Type</button>
+          <button class="sig-method" data-method="draw">Draw</button>
+          <button class="sig-method" data-method="upload">Upload</button>
+        </div>
+        <div id="sigEditor" style="margin-top:12px"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Plan &amp; Credits</div>
+        <div class="plan-row"><span>Credits left</span><b id="setCredits">0</b></div>
+        <div class="plan-row"><span>Plan</span><b id="setPlan">Free</b></div>
+        <div class="plan-row"><span>Days left</span><b id="setDays">—</b></div>
+        <div class="plan-actions">
+          <button class="btn-secondary" id="buyCreditsBtn">Buy Credits</button>
+          <button class="btn-upgrade" id="upgradeProBtn">Upgrade to Pro</button>
+        </div>
+      </div>
+
+      <button class="btn-logout" id="logoutBtn">Log out</button>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" id="bottomNav">
+    <button class="bn-item active" data-screen="create"><svg><use href="#i-receipt"/></svg><span>Create</span></button>
+    <button class="bn-item" data-screen="dashboard"><svg><use href="#i-chart"/></svg><span>Dashboard</span></button>
+    <button class="bn-item" data-screen="settings"><svg><use href="#i-globe"/></svg><span>Settings</span></button>
+  </nav>
+</div>
+
+<!-- CHECKOUT MODAL -->
+<div class="modal-overlay" id="checkoutModal">
+  <div class="modal" style="max-width:420px;text-align:left">
+    <h3 id="checkoutTitle" style="text-align:center">Buy Credits</h3>
+    <div style="margin-top:14px">
+      <div class="fld" id="creditsQtyWrap">
+        <label>Number of Credits</label>
+        <input type="number" id="coCredits" value="50" min="1" step="1">
+      </div>
+      <div class="fld" style="margin-top:10px">
+        <label>Coupon (optional)</label>
+        <div style="display:flex;gap:6px">
+          <input type="text" id="coCoupon" placeholder="Enter code" style="text-transform:uppercase">
+          <button class="btn-secondary" id="coApplyCoupon" style="flex:0 0 auto;padding:0 14px">Apply</button>
+        </div>
+        <div id="coCouponMsg" style="font-size:11px;margin-top:5px;color:var(--gold-bright)"></div>
+      </div>
+      <div class="plan-row" style="margin-top:14px"><span>Amount</span><b id="coAmount">₹0</b></div>
+      <div class="plan-row" id="coDiscountRow" style="display:none;color:var(--green)"><span>Discount</span><b id="coDiscount">-₹0</b></div>
+      <div class="plan-row"><span>Total</span><b id="coTotal">₹0</b></div>
+      <button class="btn-save" id="coPayBtn" style="width:100%;margin-top:12px">Pay with Cashfree</button>
+      <button class="modal-close" id="coClose" style="width:100%;text-align:center;margin-top:8px">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- SIGNATURE DRAW MODAL -->
+<div class="modal-overlay" id="sigDrawModal">
+  <div class="modal" style="max-width:440px">
+    <h3>Draw your signature</h3>
+    <canvas id="sigCanvas" width="380" height="160" style="width:100%;background:#fff;border-radius:10px;touch-action:none;margin:12px 0"></canvas>
+    <div style="display:flex;gap:8px">
+      <button class="btn-secondary" id="sigClear">Clear</button>
+      <button class="btn-save" id="sigSave" style="flex:1">Save Signature</button>
+    </div>
+    <button class="modal-close" id="sigClose" style="width:100%;margin-top:8px">Cancel</button>
+  </div>
+</div>
+
+<!-- ===== APP-MODE JS ===== -->
+<script>
+(function(){
+"use strict";
+
+/* ---------- STATE ---------- */
+let SB=null, session=null, profile=null, activeScreen="create";
+let invoiceState={docType:"invoice",status:"paid",txnType:"upi",dueDate:null,items:[],coupon:null,discount:0};
+
+function sb(){ if(!SB) SB = window.VAAN.getSupabase(); return SB; }
+const $ = id => document.getElementById(id);
+const fmt = n => "₹" + (Math.round(Number(n)||0)).toLocaleString("en-IN");
+const esc = s => (s||"").toString().replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- MODE SWITCH ---------- */
+window.__enterAppMode = async function(){
+  const s = await sb().auth.getSession();
+  session = s.data.session;
+  if(!session) return;
+  $("landingMode").classList.add("hidden");
+  $("appMode").classList.add("active");
+  document.body.style.overflowY = "auto";
+  await loadProfile();
+  bootApp();
+  renderCreate();
+};
+
+async function loadProfile(){
+  const {data,error} = await sb().from("profiles").select("*").eq("id",session.user.id).single();
+  if(error){ showToast("Profile load failed"); return; }
+  profile = data;
+  $("appCreditsPill").textContent = profile.credits ?? 0;
+  checkExpiry();
+}
+
+function checkExpiry(){
+  const banner = $("planExpiryBanner");
+  if(!profile?.is_pro || !profile.pro_expiry_date){ banner.style.display="none"; return; }
+  const days = Math.ceil((new Date(profile.pro_expiry_date) - Date.now())/86400000);
+  const dismissed = localStorage.getItem("vaan_expiry_dismiss_"+profile.pro_expiry_date);
+  if(days <= 3 && days >= 0 && !dismissed){
+    banner.style.display="flex";
+    $("expiryText").textContent = `Your Pro plan expires in ${days} day${days===1?"":"s"}. Recharge to keep unlimited.`;
+  } else banner.style.display="none";
+}
+$("expiryDismiss")?.addEventListener("click", () => {
+  localStorage.setItem("vaan_expiry_dismiss_"+profile.pro_expiry_date,"1");
+  $("planExpiryBanner").style.display="none";
+});
+$("expiryRecharge")?.addEventListener("click", () => openCheckout("pro"));
+
+/* ---------- SCREEN NAV ---------- */
+function showScreen(name){
+  activeScreen = name;
+  ["create","dashboard","settings"].forEach(s => {
+    $("screen-"+s).style.display = s === name ? "block" : "none";
+  });
+  document.querySelectorAll(".bn-item").forEach(b => b.classList.toggle("active", b.dataset.screen === name));
+  if(name === "dashboard") loadDashboard();
+  if(name === "settings") loadSettings();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+document.querySelectorAll(".bn-item").forEach(b => b.addEventListener("click", () => showScreen(b.dataset.screen)));
+
+/* ---------- BOTTOM MENU BUTTON ---------- */
+$("appMenuBtn")?.addEventListener("click", () => {
+  if(confirm("Log out?")) doLogout();
+});
+async function doLogout(){ await sb().auth.signOut(); location.reload(); }
+
+/* ---------- CREATE: doc toggle ---------- */
+$("docToggle").addEventListener("click", e => {
+  const b = e.target.closest(".dt-btn"); if(!b) return;
+  document.querySelectorAll("#docToggle .dt-btn").forEach(x => x.classList.toggle("active", x === b));
+  invoiceState.docType = b.dataset.doc;
+  $("rcDocTitle").textContent = invoiceState.docType === "invoice" ? "INVOICE" : "QUOTATION";
+  renderCreate();
+});
+
+/* ---------- CREATE: line items ---------- */
+function addLine(desc="",qty=1,amt=0){
+  invoiceState.items.push({id:Date.now()+Math.random(),description:desc,qty:qty,amount:amt});
+  renderLines(); updateTotals(); renderReceipt();
+}
+function removeLine(id){ invoiceState.items = invoiceState.items.filter(i => i.id !== id); renderLines(); updateTotals(); renderReceipt(); }
+function updateLine(id,f,v){ const it = invoiceState.items.find(i=>i.id===id); if(!it) return;
+  if(f==="qty"||f==="amount") it[f]=parseFloat(v)||0; else it[f]=v;
+  updateTotals(); renderReceipt();
+}
+function renderLines(){
+  const box = $("lineItems");
+  if(!invoiceState.items.length){ box.innerHTML = `<div style="font-size:12px;color:rgba(245,245,245,.5);text-align:center;padding:8px 0">No items yet</div>`; return; }
+  box.innerHTML = invoiceState.items.map(it => `
+    <div class="line-row">
+      <input type="text" placeholder="Description" value="${esc(it.description)}" oninput="__lineUpdate(${it.id},'description',this.value)">
+      <input type="number" placeholder="Qty" min="1" value="${it.qty}" oninput="__lineUpdate(${it.id},'qty',this.value)">
+      <input type="number" placeholder="Amount" min="0" value="${it.amount||''}" oninput="__lineUpdate(${it.id},'amount',this.value)">
+      <button class="line-del" onclick="__lineRemove(${it.id})">✕</button>
+    </div>`).join("");
+}
+window.__lineUpdate = updateLine;
+window.__lineRemove = removeLine;
+$("addLineBtn").addEventListener("click", () => addLine());
+
+/* ---------- TAX ENGINE ---------- */
+const TAX_PRESETS = {
+  "IN": [["GST 5",5],["GST 12",12],["GST 18",18],["GST 28",28],["CGST 9",9],["SGST 9",9],["IGST 18",18],["Cess 1",1],["TDS 2",2],["TCS 1",1],["Custom",0]],
+  "IT": [["IVA 22",22],["IVA 10",10],["IVA 5",5],["IVA 4",4]]
+};
+function countryCode(c){
+  c = (c||"").trim().toUpperCase();
+  if(c === "IN" || c.includes("INDIA")) return "IN";
+  if(c === "IT" || c.includes("ITAL")) return "IT";
+  return c.length === 2 ? c : null;
+}
+function activeTaxes(){
+  const ts = profile?.tax_settings || {};
+  if(!ts.tax_enabled) return [];
+  return (ts.taxes || []).filter(t => t.enabled);
+}
+function computeTotals(){
+  const sub = invoiceState.items.reduce((s,i)=>s+(i.qty||0)*(i.amount||0),0);
+  const taxes = activeTaxes();
+  const mode = profile?.tax_settings?.display_mode || "client";
+  const taxLines = [];
+  let taxTotal = 0;
+  if(invoiceState.docType === "invoice" && mode === "client"){
+    taxes.forEach(t => {
+      const amt = sub * (t.rate||0) / 100;
+      taxLines.push({name:t.name,rate:t.rate,amount:amt});
+      taxTotal += amt;
+    });
+  }
+  const total = sub + taxTotal;
+  return {sub,taxLines,taxTotal,total,mode};
+}
+function updateTotals(){
+  const {sub,taxLines,total} = computeTotals();
+  $("sumSubtotal").textContent = fmt(sub);
+  $("taxLines").innerHTML = taxLines.map(t => `<div><span>${esc(t.name)} (${t.rate}%)</span><b>${fmt(t.amount)}</b></div>`).join("");
+  $("sumTotal").textContent = fmt(total);
+}
+
+/* ---------- STATUS + TXN ---------- */
+$("statusToggle").addEventListener("click", e => {
+  const b = e.target.closest(".st-btn"); if(!b) return;
+  document.querySelectorAll("#statusToggle .st-btn").forEach(x => x.classList.toggle("active", x === b));
+  invoiceState.status = b.dataset.status;
+  $("dueWrap").style.display = invoiceState.status === "pending" ? "block" : "none";
+  renderReceipt();
+});
+$("dueToggle").addEventListener("change", e => {
+  $("cDueDate").style.display = e.target.checked ? "block" : "none";
+  invoiceState.dueDate = e.target.checked ? $("cDueDate").value : null;
+  renderReceipt();
+});
+$("cDueDate")?.addEventListener("change", e => { invoiceState.dueDate = e.target.value; renderReceipt(); });
+$("cTxnType").addEventListener("change", e => {
+  $("cTxnNote").style.display = e.target.value === "others" ? "block" : "none";
+  invoiceState.txnType = e.target.value;
+  renderReceipt();
+});
+
+/* ---------- CUSTOMER INPUTS ---------- */
+["cClientName","cClientPhone"].forEach(id => $(id).addEventListener("input", renderReceipt));
+$("cDate").value = new Date().toISOString().slice(0,10);
+$("cDate").addEventListener("change", renderReceipt);
+
+/* ---------- GSTIN visibility (India) ---------- */
+function toggleGstin(){
+  const cc = countryCode(profile?.country);
+  $("cGstinWrap").style.display = cc === "IN" ? "flex" : "none";
+}
+
+/* ---------- RECEIPT RENDER ---------- */
+function renderReceipt(){
+  if(!profile) return;
+  const biz = profile.business_name || "Your Business";
+  const meta = [profile.city, profile.state, profile.country].filter(Boolean).join(", ");
+  $("rcBizName").textContent = biz;
+  $("rcBizMeta").textContent = meta || "—";
+  $("rcFromName").textContent = biz;
+  $("rcFromDetail").textContent = [profile.phone, meta].filter(Boolean).join("\n") || "—";
+  $("rcToName").textContent = $("cClientName").value.trim() || "—";
+  const gstin = countryCode(profile?.country) === "IN" ? $("cClientGstin").value.trim() : "";
+  $("rcToDetail").textContent = [ $("cClientPhone").value.trim(), gstin ? "GSTIN: "+gstin : "" ].filter(Boolean).join("\n") || "—";
+  $("rcDate").textContent = "Date: " + ($("cDate").value || "—");
+  const stamp = $("rcStamp");
+  if(invoiceState.status === "paid"){ stamp.textContent = "PAID"; stamp.classList.remove("pending"); }
+  else { stamp.textContent = "TO BE PAID"; stamp.classList.add("pending"); }
+  $("rcItems").innerHTML = invoiceState.items.length ? invoiceState.items.map((it,i) => `
+    <tr><td>${i+1}. ${esc(it.description)||"Item"}</td><td>${it.qty||0}</td><td>${fmt((it.qty||0)*(it.amount||0))}</td></tr>`).join("")
+    : `<tr><td colspan="3" style="text-align:center;color:#6b6b6b;font-style:italic;padding:14px;background:#fff">No items</td></tr>`;
+  const {sub,taxLines,total} = computeTotals();
+  let tot = `<div><span>Subtotal</span><span>${fmt(sub)}</span></div>`;
+  taxLines.forEach(t => { tot += `<div><span>${esc(t.name)} (${t.rate}%)</span><span>${fmt(t.amount)}</span></div>`; });
+  tot += `<div class="grand"><span>Total</span><span>${fmt(total)}</span></div>`;
+  $("rcTotals").innerHTML = tot;
+  const links = (profile.custom_links||[]).filter(l=>l.label&&l.url);
+  $("rcLinks").innerHTML = links.map(l => `<a href="${esc(l.url)}" target="_blank">${esc(l.label)}</a>`).join("");
+  const wm = $("rcWatermark");
+  if(profile.is_pro) wm.classList.add("hidden"); else wm.classList.remove("hidden");
+  const logoEl = $("rcLogo");
+  if(profile.logo_url) logoEl.innerHTML = `<img src="${esc(profile.logo_url)}">`;
+}
+
+/* ---------- CREATE BOOT ---------- */
+function renderCreate(){
+  if(!invoiceState.items.length) addLine("",1,0);
+  renderLines(); updateTotals(); renderReceipt(); toggleGstin();
+}
+
+/* ---------- 4 ACTION BOXES ---------- */
+async function ensureCredit(){
+  const {data,error} = await sb().rpc("deduct_invoice_credit");
+  if(error || !data?.ok){ showToast(data?.error === "no_credits" ? "No credits — buy more" : "Credit check failed"); return false; }
+  profile.credits = data.credits_left ?? profile.credits;
+  $("appCreditsPill").textContent = profile.credits;
+  return true;
+}
+async function renderCanvas(){
+  return await html2canvas($("receiptCard"), {scale:2, backgroundColor:"#f5efe3", useCORS:true, logging:false});
+}
+$("actSavePhoto").addEventListener("click", async () => {
+  if(!(await ensureCredit())) return;
+  const c = await renderCanvas();
+  const a = document.createElement("a"); a.download = `invoice-${Date.now()}.png`; a.href = c.toDataURL("image/png"); a.click();
+  showToast("Photo saved");
+});
+$("actPdf").addEventListener("click", async () => {
+  if(!(await ensureCredit())) return;
+  const c = await renderCanvas();
+  const { jsPDF } = window.jspdf || {};
+  if(jsPDF){
+    const pdf = new jsPDF({orientation:"portrait",unit:"px",format:[c.width,c.height]});
+    pdf.addImage(c.toDataURL("image/png"),"PNG",0,0,c.width,c.height);
+    pdf.save(`invoice-${Date.now()}.pdf`);
+  } else {
+    const w = window.open(""); w.document.write(`<img src="${c.toDataURL("image/png")}" style="width:100%">`); w.print();
+  }
+  showToast("PDF ready");
+});
+$("actWhatsapp").addEventListener("click", () => {
+  const phone = $("cClientPhone").value.replace(/\D/g,"");
+  const {total} = computeTotals();
+  const msg = `Hi ${$("cClientName").value||"there"}, your ${invoiceState.docType} of ${fmt(total)} from ${profile.business_name||"us"} is ready. ${invoiceState.status==="pending"?"Please pay at your earliest.":"Thank you!"}`;
+  const url = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  window.open(url,"_blank");
+});
+$("actPrint").addEventListener("click", () => window.print());
+
+/* ---------- VOICE ---------- */
+$("voiceBtn").addEventListener("click", async () => {
+  if(!profile.is_pro){ openCheckout("pro"); return; }
+  if(!("webkitSpeechRecognition" in window || "SpeechRecognition" in window)){ showToast("Voice not supported"); return; }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const rec = new SR(); rec.lang = "en-IN"; rec.interimResults=false;
+  $("voiceBtn").classList.add("rec"); $("voiceLabel").textContent = "Listening…";
+  rec.onresult = async (e) => {
+    const text = e.results[0][0].transcript;
+    $("voiceLabel").textContent = "Parsing…";
+    const {data,error} = await sb().functions.invoke("groq-parse",{body:{transcript:text}});
+    $("voiceBtn").classList.remove("rec"); $("voiceLabel").textContent = "Speak (in Pro plan)";
+    if(error || !data?.ok){ showToast("AI is taking a quick nap. Please type manually."); return; }
+    const d = data.data;
+    if(d.client_name) $("cClientName").value = d.client_name;
+    if(d.client_phone) $("cClientPhone").value = d.client_phone;
+    if(Array.isArray(d.items) && d.items.length){
+      invoiceState.items = d.items.map(x => ({id:Date.now()+Math.random(),description:x.description,qty:x.qty||1,amount:x.amount||0}));
+      renderLines();
+    }
+    if(d.status) { invoiceState.status = d.status; document.querySelectorAll("#statusToggle .st-btn").forEach(b=>b.classList.toggle("active",b.dataset.status===d.status)); $("dueWrap").style.display = d.status==="pending"?"block":"none"; }
+    if(d.transaction_type) $("cTxnType").value = d.transaction_type;
+    updateTotals(); renderReceipt();
+    await sb().rpc("deduct_voice_credit");
+    showToast("Filled from voice ✓");
+  };
+  rec.onerror = () => { $("voiceBtn").classList.remove("rec"); $("voiceLabel").textContent = "Speak (in Pro plan)"; showToast("Voice error"); };
+  rec.start();
+});
+
+/* ---------- DASHBOARD ---------- */
+let chart=null, dashFilter="paid";
+async function loadDashboard(){
+  if(!profile?.is_pro){ $("dashLocked").style.display="block"; $("dashUnlocked").style.display="none"; return; }
+  $("dashLocked").style.display="none"; $("dashUnlocked").style.display="block";
+  const {data} = await sb().rpc("dashboard_summary");
+  if(data?.ok){
+    $("dashPaid").textContent = fmt(data.paid_total);
+    $("dashPending").textContent = fmt(data.pending_total);
+    $("dashMonthly").textContent = fmt(data.monthly_total);
+    $("dashWindow").textContent = "· last 30 days";
+  }
+  const {data:invs} = await sb().from("invoices").select("*").eq("user_id",session.user.id).order("created_at",{ascending:false}).limit(100);
+  renderChase(invs||[]);
+  renderChart(invs||[]);
+  renderTaxOverview(invs||[]);
+}
+function renderChase(invs){
+  const filt = invs.filter(i => i.status === dashFilter);
+  $("chaseTitle").textContent = dashFilter==="paid" ? "Paid Clients" : "To Be Paid (Chase)";
+  $("chaseList").innerHTML = filt.length ? filt.map(i => `
+    <div class="chase-item">
+      <div class="chase-info"><div class="chase-name">${esc(i.client_name)||"—"}</div><div class="chase-meta">${new Date(i.created_at).toLocaleDateString()}</div></div>
+      <div class="chase-amt">${fmt(i.total)}</div>
+      <div class="chase-actions">
+        ${dashFilter==="pending" && i.client_phone ? `<button class="chase-btn nudge" onclick="__nudge('${i.id}')">Nudge</button>`:""}
+        ${dashFilter==="pending" ? `<button class="chase-btn paid" onclick="__markPaid('${i.id}')">Mark Paid</button>`:""}
+      </div>
+    </div>`).join("") : `<div style="font-size:12px;color:rgba(245,245,245,.5);text-align:center;padding:12px">No clients</div>`;
+}
+window.__markPaid = async (id) => {
+  await sb().rpc("mark_invoice_paid",{p_invoice_id:id});
+  showToast("Marked as paid"); loadDashboard();
+};
+window.__nudge = (id) => {
+  const inv = (window.__dashInvs||[]).find(i=>i.id===id); if(!inv) return;
+  const msg = `Hi ${inv.client_name||"there"}, gentle reminder: ${fmt(inv.total)} is due to ${profile.business_name||"us"}. Please pay when you can. Thanks!`;
+  window.open(`https://wa.me/${inv.client_phone.replace(/\D/g,"")}?text=${encodeURIComponent(msg)}`,"_blank");
+};
+$("splitPaid").addEventListener("click", () => { dashFilter="paid"; $("splitPaid").classList.add("active"); $("splitPending").classList.remove("active"); loadDashboard(); });
+$("splitPending").addEventListener("click", () => { dashFilter="pending"; $("splitPending").classList.add("active"); $("splitPaid").classList.remove("active"); loadDashboard(); });
+function renderChart(invs){
+  const ctx = $("revenueChart"); if(!ctx) return;
+  const byMonth = {};
+  invs.filter(i=>i.status==="paid").forEach(i => {
+    const k = new Date(i.created_at).toISOString().slice(0,7);
+    byMonth[k] = (byMonth[k]||0) + (i.total||0);
+  });
+  const labels = Object.keys(byMonth).sort().slice(-6);
+  const values = labels.map(l => byMonth[l]);
+  if(chart) chart.destroy();
+  chart = new Chart(ctx,{type:"bar",data:{labels,datasets:[{label:"Paid Revenue",data:values,backgroundColor:"rgba(201,163,73,.7)",borderRadius:6}]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{color:"rgba(245,245,245,.5)"},grid:{display:false}},y:{ticks:{color:"rgba(245,245,245,.5)"},grid:{color:"rgba(255,255,255,.06)"}}}}});
+}
+function renderTaxOverview(invs){
+  if(!profile?.is_pro){ $("taxOverview").innerHTML = "<div style='font-size:12px;color:rgba(245,245,245,.5)'>Pro only</div>"; return; }
+  const taxes = profile?.tax_settings?.taxes || [];
+  const summary = {};
+  invs.forEach(i => {
+    const snap = i.tax_snapshot || [];
+    snap.forEach(t => { summary[t.name] = (summary[t.name]||0) + (t.amount||0); });
+  });
+  const keys = Object.keys(summary);
+  $("taxOverview").innerHTML = keys.length ? keys.map(k => `<div class="plan-row"><span>${esc(k)}</span><b>${fmt(summary[k])}</b></div>`).join("") : "<div style='font-size:12px;color:rgba(245,245,245,.5)'>No taxes recorded</div>";
+}
+
+/* ---------- SETTINGS ---------- */
+function loadSettings(){
+  if(!profile) return;
+  $("sBizName").value = profile.business_name || "";
+  $("sMobile").value = profile.phone || "";
+  $("sCity").value = profile.city || "";
+  $("sState").value = profile.state || "";
+  $("sCountry").value = profile.country || "";
+  $("sSignAuth").value = profile.signing_authority || "";
+  if(profile.logo_url) $("setLogoPreview").innerHTML = `<img src="${profile.logo_url}">`;
+  const ts = profile.tax_settings || {};
+  $("taxEnabled").checked = !!ts.tax_enabled;
+  $("taxBody").style.display = ts.tax_enabled ? "block" : "none";
+  document.querySelectorAll("#displayModeToggle .dm-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === (ts.display_mode||"client")));
+  $("taxCountry").value = ts.country || profile.country || "";
+  renderTaxPresets(ts.taxes||[]);
+  renderLinks(profile.custom_links||[]);
+  $("sigPreview").textContent = profile.signature_url ? "" : (profile.signing_authority || "No signature yet");
+  if(profile.signature_url) $("sigPreview").innerHTML = `<img src="${profile.signature_url}" style="max-height:40px">`;
+  $("setCredits").textContent = profile.credits ?? 0;
+  $("setPlan").textContent = profile.is_pro ? "Pro" : "Free";
+  const days = profile.pro_expiry_date ? Math.max(0,Math.ceil((new Date(profile.pro_expiry_date)-Date.now())/86400000)) : null;
+  $("setDays").textContent = days ?? "—";
+}
+$("saveProfileBtn").addEventListener("click", async () => {
+  const upd = { business_name:$("sBizName").value, phone:$("sMobile").value, city:$("sCity").value, state:$("sState").value, country:$("sCountry").value, signing_authority:$("sSignAuth").value };
+  const {error} = await sb().from("profiles").update(upd).eq("id",session.user.id);
+  if(error){ showToast("Save failed"); return; }
+  Object.assign(profile,upd); showToast("Saved ✓"); renderReceipt(); toggleGstin();
+});
+$("setLogoInput").addEventListener("change", async e => {
+  const f = e.target.files[0]; if(!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = async () => {
+      const c = document.createElement("canvas"); const sc = Math.min(1, 512/Math.max(img.width,img.height));
+      c.width = img.width*sc; c.height = img.height*sc;
+      const ctx = c.getContext("2d"); ctx.drawImage(img,0,0,c.width,c.height);
+      const dataUrl = c.toDataURL("image/webp",0.85);
+      $("setLogoPreview").innerHTML = `<img src="${dataUrl}">`;
+      // upload to Supabase storage
+      const blob = await (await fetch(dataUrl)).blob();
+      const path = `${session.user.id}/logo.png`;
+      const {error} = await sb().storage.from("logos").upload(path, blob, {upsert:true, contentType:"image/png"});
+      if(error){ showToast("Logo upload failed"); return; }
+      const {data:pub} = sb().storage.from("logos").getPublicUrl(path);
+      await sb().from("profiles").update({logo_url:pub.publicUrl}).eq("id",session.user.id);
+      profile.logo_url = pub.publicUrl; renderReceipt(); showToast("Logo updated ✓");
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(f);
+});
+
+/* tax settings */
+$("taxEnabled").addEventListener("change", async e => {
+  const ts = profile.tax_settings || {}; ts.tax_enabled = e.target.checked;
+  $("taxBody").style.display = e.target.checked ? "block" : "none";
+  if(e.target.checked && !ts.country){ showToast("Select country first in Business Profile"); }
+  await saveTax(ts);
+});
+document.querySelectorAll("#displayModeToggle .dm-btn").forEach(b => b.addEventListener("click", async () => {
+  document.querySelectorAll("#displayModeToggle .dm-btn").forEach(x=>x.classList.toggle("active",x===b));
+  const ts = profile.tax_settings||{}; ts.display_mode = b.dataset.mode;
+  await saveTax(ts); updateTotals(); renderReceipt();
+}));
+async function saveTax(ts){
+  profile.tax_settings = ts;
+  await sb().from("profiles").update({tax_settings:ts}).eq("id",session.user.id);
+}
+$("taxCountry").addEventListener("change", async e => {
+  const cc = countryCode(e.target.value);
+  const ts = profile.tax_settings||{}; ts.country = cc;
+  if(TAX_PRESETS[cc]){
+    ts.taxes = TAX_PRESETS[cc].map(([name,rate]) => ({name,rate,enabled:false,preset:true}));
+  } else {
+    ts.taxes = ts.taxes || [];
+  }
+  await saveTax(ts); renderTaxPresets(ts.taxes);
+});
+function renderTaxPresets(taxes){
+  $("taxPresets").innerHTML = taxes.map((t,i) => `
+    <div class="tax-preset">
+      <input type="checkbox" ${t.enabled?"checked":""} onchange="__taxToggle(${i},this.checked)">
+      <input type="text" value="${esc(t.name)}" oninput="__taxName(${i},this.value)">
+      <input type="number" value="${t.rate}" step="0.01" oninput="__taxRate(${i},this.value)">%
+      <button class="tax-del" onclick="__taxDel(${i})">✕</button>
+    </div>`).join("");
+}
+window.__taxToggle = async (i,v) => { const ts=profile.tax_settings||{}; ts.taxes[i].enabled=v; await saveTax(ts); updateTotals(); renderReceipt(); };
+window.__taxName = async (i,v) => { const ts=profile.tax_settings||{}; ts.taxes[i].name=v; await saveTax(ts); };
+window.__taxRate = async (i,v) => { const ts=profile.tax_settings||{}; ts.taxes[i].rate=parseFloat(v)||0; await saveTax(ts); updateTotals(); renderReceipt(); };
+window.__taxDel = async (i) => { const ts=profile.tax_settings||{}; ts.taxes.splice(i,1); await saveTax(ts); renderTaxPresets(ts.taxes); };
+$("addCustomTaxBtn").addEventListener("click", async () => {
+  const ts = profile.tax_settings||{}; ts.taxes = ts.taxes || [];
+  ts.taxes.push({name:"Custom",rate:0,enabled:true,preset:false});
+  await saveTax(ts); renderTaxPresets(ts.taxes);
+});
+
+/* custom links */
+function renderLinks(links){
+  $("linksList").innerHTML = links.map((l,i) => `
+    <div class="line-row" style="grid-template-columns:1fr 1fr 38px">
+      <input type="text" placeholder="Label" value="${esc(l.label)}" oninput="__linkSet(${i},'label',this.value)">
+      <input type="text" placeholder="https://" value="${esc(l.url)}" oninput="__linkSet(${i},'url',this.value)">
+      <button class="line-del" onclick="__linkDel(${i})">✕</button>
+    </div>`).join("");
+}
+window.__linkSet = async (i,f,v) => { const ls=profile.custom_links||[]; ls[i][f]=v; profile.custom_links=ls; await sb().from("profiles").update({custom_links:ls}).eq("id",session.user.id); renderReceipt(); };
+window.__linkDel = async (i) => { const ls=profile.custom_links||[]; ls.splice(i,1); profile.custom_links=ls; await sb().from("profiles").update({custom_links:ls}).eq("id",session.user.id); renderLinks(ls); renderReceipt(); };
+$("addLinkBtn").addEventListener("click", async () => {
+  const ls = profile.custom_links||[]; ls.push({label:"",url:""}); profile.custom_links=ls;
+  await sb().from("profiles").update({custom_links:ls}).eq("id",session.user.id); renderLinks(ls);
+});
+
+/* signature */
+let sigMethod="type";
+document.querySelectorAll(".sig-method").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".sig-method").forEach(x=>x.classList.toggle("active",x===b));
+  sigMethod = b.dataset.method; renderSigEditor();
+}));
+function renderSigEditor(){
+  const box = $("sigEditor");
+  if(sigMethod==="type"){
+    box.innerHTML = `<div class="fld"><label>Type name (script auto)</label><input type="text" id="sigTypeName" value="${esc(profile.signing_authority||"")}" placeholder="Your name"></div><button class="btn-save" id="sigTypeSave" style="width:100%;margin-top:8px">Save Signature</button>`;
+    $("sigTypeSave").addEventListener("click", async () => {
+      const name = $("sigTypeName").value.trim(); if(!name) return;
+      const c = document.createElement("canvas"); c.width=600; c.height=200;
+      const ctx = c.getContext("2d"); ctx.fillStyle="#fff"; ctx.fillRect(0,0,600,200);
+      ctx.fillStyle="#0a1628"; ctx.font="italic 90px 'Dancing Script', cursive"; ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.fillText(name,300,110);
+      const dataUrl = c.toDataURL("image/png"); const blob = await (await fetch(dataUrl)).blob();
+      const path = `${session.user.id}/signature.png`;
+      await sb().storage.from("signatures").upload(path, blob, {upsert:true,contentType:"image/png"});
+      const {data:pub} = sb().storage.from("signatures").getPublicUrl(path);
+      profile.signature_url = pub.publicUrl + "?t=" + Date.now();
+      await sb().from("profiles").update({signature_url:profile.signature_url, signing_authority:name}).eq("id",session.user.id);
+      loadSettings(); showToast("Signature saved ✓");
+    });
+  } else if(sigMethod==="draw"){
+    box.innerHTML = `<button class="btn-secondary" id="openDrawPad" style="width:100%">Open Draw Pad</button>`;
+    $("openDrawPad").addEventListener("click", () => $("sigDrawModal").classList.add("open"));
+  } else {
+    box.innerHTML = `<div class="fld"><label>Upload signature image</label><input type="file" id="sigUpload" accept="image/*"></div>`;
+    $("sigUpload").addEventListener("change", async e => {
+      const f = e.target.files[0]; if(!f) return;
+      const dataUrl = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); });
+      const blob = await (await fetch(dataUrl)).blob();
+      const path = `${session.user.id}/signature.png`;
+      await sb().storage.from("signatures").upload(path, blob, {upsert:true,contentType:"image/png"});
+      const {data:pub} = sb().storage.from("signatures").getPublicUrl(path);
+      profile.signature_url = pub.publicUrl + "?t=" + Date.now();
+      await sb().from("profiles").update({signature_url:profile.signature_url}).eq("id",session.user.id);
+      loadSettings(); showToast("Signature uploaded ✓");
+    });
+  }
+}
+// draw pad
+let sigDrawing=false, sigCtx=null;
+$("sigDrawModal").addEventListener("click", e => { if(e.target.id==="sigDrawModal") $("sigDrawModal").classList.remove("open"); });
+$("sigClose").addEventListener("click", () => $("sigDrawModal").classList.remove("open"));
+$("sigClear").addEventListener("click", () => { const c=$("sigCanvas"); sigCtx=c.getContext("2d"); sigCtx.fillStyle="#fff"; sigCtx.fillRect(0,0,c.width,c.height); });
+$("sigSave").addEventListener("click", async () => {
+  const c=$("sigCanvas"); const dataUrl=c.toDataURL("image/png"); const blob=await (await fetch(dataUrl)).blob();
+  const path=`${session.user.id}/signature.png`;
+  await sb().storage.from("signatures").upload(path,blob,{upsert:true,contentType:"image/png"});
+  const {data:pub}=sb().storage.from("signatures").getPublicUrl(path);
+  profile.signature_url = pub.publicUrl + "?t=" + Date.now();
+  await sb().from("profiles").update({signature_url:profile.signature_url}).eq("id",session.user.id);
+  $("sigDrawModal").classList.remove("open"); loadSettings(); showToast("Signature saved ✓");
+});
+document.addEventListener("DOMContentLoaded", () => {
+  const c = $("sigCanvas"); if(c){ sigCtx = c.getContext("2d"); sigCtx.fillStyle="#fff"; sigCtx.fillRect(0,0,c.width,c.height); sigCtx.strokeStyle="#0a1628"; sigCtx.lineWidth=3; sigCtx.lineCap="round";
+    c.addEventListener("pointerdown",e=>{sigDrawing=true;sigCtx.beginPath();const r=c.getBoundingClientRect();sigCtx.moveTo((e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height);});
+    c.addEventListener("pointermove",e=>{if(!sigDrawing)return;const r=c.getBoundingClientRect();sigCtx.lineTo((e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height);sigCtx.stroke();});
+    c.addEventListener("pointerup",()=>sigDrawing=false); c.addEventListener("pointercancel",()=>sigDrawing=false);
+  }
+});
+
+/* ---------- CHECKOUT / COUPONS ---------- */
+let checkoutPurpose="credits", validatedCoupon=null;
+function openCheckout(purpose){
+  checkoutPurpose = purpose;
+  $("checkoutTitle").textContent = purpose==="pro" ? "Upgrade to Pro — ₹499/mo" : "Buy Credits";
+  $("creditsQtyWrap").style.display = purpose==="pro" ? "none" : "block";
+  $("coCoupon").value = ""; $("coCouponMsg").textContent = ""; validatedCoupon = null;
+  updateCheckoutAmount();
+  $("checkoutModal").classList.add("open");
+}
+$("coClose").addEventListener("click", () => $("checkoutModal").classList.remove("open"));
+$("checkoutModal").addEventListener("click", e => { if(e.target.id==="checkoutModal") $("checkoutModal").classList.remove("open"); });
+function baseAmount(){ return checkoutPurpose==="pro" ? 499 : Math.max(1, parseInt($("coCredits").value)||1); }
+function updateCheckoutAmount(){
+  const base = baseAmount();
+  const disc = validatedCoupon ? Math.round(base * (validatedCoupon.discount_percent||0)/100) : 0;
+  $("coAmount").textContent = fmt(base);
+  $("coDiscountRow").style.display = disc>0 ? "flex" : "none";
+  $("coDiscount").textContent = "-" + fmt(disc);
+  $("coTotal").textContent = fmt(base - disc);
+}
+$("coCredits")?.addEventListener("input", updateCheckoutAmount);
+$("coApplyCoupon").addEventListener("click", async () => {
+  const code = $("coCoupon").value.trim().toUpperCase(); if(!code) return;
+  const purpose = checkoutPurpose==="pro" ? "pro_monthly" : "starter_recharge";
+  const {data,error} = await sb().rpc("validate_coupon",{p_code:code,p_purpose:purpose,p_amount:baseAmount()});
+  if(error || !data?.ok){ $("coCouponMsg").textContent = "❌ " + (data?.error||"invalid"); validatedCoupon=null; updateCheckoutAmount(); return; }
+  validatedCoupon = data;
+  $("coCouponMsg").textContent = `✓ ${data.free_credits>0?"+"+data.free_credits+" credits ":""}${data.discount_percent>0?data.discount_percent+"% off":""}`;
+  updateCheckoutAmount();
+});
+$("coPayBtn").addEventListener("click", async () => {
+  const amount = Math.max(1, Math.round(baseAmount() - (validatedCoupon?(baseAmount()*(validatedCoupon.discount_percent||0)/100):0)));
+  const purpose = checkoutPurpose==="pro" ? "pro_monthly" : "starter_recharge";
+  const credits = checkoutPurpose==="pro" ? 0 : (parseInt($("coCredits").value)||1);
+  const {data,error} = await sb().functions.invoke("cashfree-order",{body:{purpose,amount,credits}});
+  if(error || !data?.ok){ showToast("Payment init failed"); return; }
+  // Redirect to Cashfree checkout
+  const cf = window.Cashfree; // loaded via script
+  if(cf){ cf.checkout({paymentSessionId:data.payment_session_id, redirectTarget:"_self"}); }
+  else { showToast("Cashfree SDK not loaded"); }
+});
+document.querySelectorAll("#dashUpgradeBtn,#upgradeProBtn,#voiceUpgrade").forEach(b => b?.addEventListener("click", () => openCheckout("pro")));
+$("buyCreditsBtn").addEventListener("click", () => openCheckout("credits"));
+$("logoutBtn").addEventListener("click", doLogout);
+
+/* ---------- AUTH LISTENER ---------- */
+sb()?.auth.onAuthStateChange((event,s) => {
+  session = s;
+  if(s && !$("appMode").classList.contains("active")) window.__enterAppMode();
+  if(!s){ $("appMode").classList.remove("active"); $("landingMode").classList.remove("hidden"); }
+});
+
+/* ---------- BOOT ---------- */
+function bootApp(){
+  $("cDate").value = new Date().toISOString().slice(0,10);
+  $("voiceUpgrade").style.display = profile?.is_pro ? "none" : "inline-block";
+  if(profile?.is_pro) $("voiceLabel").textContent = "Speak";
+  showScreen("create");
+}
+
+})();
+</script>
+
+<!-- ===== CHUNK 2 END ===== --><!-- ===== CHUNK 3 START ===== -->
+
+<!-- Cashfree SDK (for checkout redirect) -->
+<script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
+
+<script>
+/* Register service worker (PWA) */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+</script>
+
+</body>
+</html>
